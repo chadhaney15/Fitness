@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;font-size:15px;line-height:1.6}
+a{color:#185FA5;text-decoration:none}a:hover{text-decoration:underline}
+.app{max-width:980px;margin:0 auto;padding:1rem}
+.header{padding:1.25rem 0 1rem;border-bottom:1px solid #e0e0d8;margin-bottom:1.25rem}
+.header h1{font-size:22px;font-weight:600}
+.header .sub{font-size:14px;color:#666;margin-top:4px}
+.sync-bar{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 12px;background:#fff;border:1px solid #e0e0d8;border-radius:8px;margin-bottom:1rem;flex-wrap:wrap}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0}
+.sync-dot.ok{background:#639922}.sync-dot.err{background:#E24B4A}.sync-dot.pending{background:#EF9F27;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.phase-banner{background:#fff;border:1px solid #e0e0d8;border-radius:8px;padding:.75rem 1.25rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.phase-badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+.ph-build{background:#EAF3DE;color:#27500A}.ph-cut{background:#FAEEDA;color:#633806}.ph-maintain{background:#E6F1FB;color:#0C447C}.ph-deload{background:#EEEDFE;color:#3C3489}
+.tabs{display:flex;gap:2px;border-bottom:1px solid #e0e0d8;margin-bottom:1.5rem;overflow-x:auto}
+.tab{padding:8px 12px;font-size:13px;cursor:pointer;border:none;background:none;color:#666;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;font-family:inherit}
+.tab.active{color:#1a1a1a;border-bottom:2px solid #1a1a1a;font-weight:500}
+.tab:hover:not(.active){color:#1a1a1a}
+.panel{display:none}.panel.active{display:block}
+.card{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.card-title{font-size:15px;font-weight:500;margin-bottom:.75rem}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:1rem}
+.metric{background:#fff;border:1px solid #e0e0d8;border-radius:8px;padding:.65rem .875rem}
+.metric .lbl{font-size:11px;color:#666;margin-bottom:2px}
+.metric .val{font-size:20px;font-weight:600;line-height:1;display:inline}
+.metric .unit{font-size:12px;color:#666;margin-left:2px}
+.day-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.day-card{background:#fff;border:1px solid #e0e0d8;border-radius:10px;padding:.875rem 1rem}
+.day-card h3{font-size:14px;font-weight:600;margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.day-focus{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.ex-item{padding:6px 0;border-bottom:1px solid #f0f0ec}.ex-item:last-child{border-bottom:none}
+.ex-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ex-left{flex:1;min-width:0;overflow:hidden}
+.ex-name{font-size:13px;font-weight:500}.ex-name a{color:#1a1a1a;font-weight:500}.ex-name a:hover{color:#185FA5}
+.ex-sets{font-size:12px;color:#888;margin-top:1px}
+.ex-prog{font-size:11px;margin-top:2px;color:#888}
+.swap-btn{display:flex;align-items:center;gap:4px;padding:3px 9px;border:0.5px solid #d0d0c8;border-radius:20px;background:#fff;color:#888;font-size:11px;cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:inherit;transition:all .15s;margin-top:1px}
+.swap-btn:hover{border-color:#aaa;color:#1a1a1a;background:#f9f9f7}
+.swap-btn:disabled{opacity:.5;cursor:default}
+.swap-result{background:#E6F1FB;border:0.5px solid #85B7EB;border-radius:8px;padding:.75rem 1rem;margin-top:6px}
+.swap-result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.swap-result-label{font-size:11px;font-weight:600;color:#0C447C;text-transform:uppercase;letter-spacing:.4px}
+.swap-result-muscles{font-size:11px;color:#185FA5}
+.swap-result-name{font-size:13px;font-weight:500;margin-bottom:2px}
+.swap-result-name a{color:#0C447C}
+.swap-result-sets{font-size:12px;color:#185FA5;margin-bottom:3px}
+.swap-result-tip{font-size:12px;color:#185FA5;line-height:1.4;margin-bottom:8px}
+.swap-actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn-accept{padding:4px 12px;background:#0C447C;color:#fff;border:none;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-try-another{padding:4px 12px;background:#fff;color:#185FA5;border:0.5px solid #85B7EB;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-cancel{padding:4px 10px;background:none;color:#888;border:0.5px solid #d0d0c8;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-accept:hover{background:#042C53}.btn-try-another:hover{background:#E6F1FB}.btn-cancel:hover{background:#f5f5f3}
+.swapped-badge{display:inline-block;font-size:10px;padding:1px 6px;background:#EAF3DE;color:#27500A;border-radius:20px;margin-left:5px;font-weight:500;vertical-align:middle}
+.swap-loading{display:flex;align-items:center;gap:8px;font-size:13px;color:#666;padding:8px 0}
+.badge{font-size:11px;padding:2px 7px;border-radius:6px;font-weight:500}
+.b-upper{background:#E6F1FB;color:#0C447C}.b-lower{background:#EAF3DE;color:#27500A}
+.b-full{background:#FAEEDA;color:#633806}.b-rest{background:#f0f0ec;color:#666}.b-deload{background:#EEEDFE;color:#3C3489}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.single{grid-template-columns:1fr}
+.fl{font-size:13px;color:#555;display:block;margin-bottom:4px}
+input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{width:100%;font-size:14px;padding:7px 10px;border:1px solid #d0d0c8;border-radius:7px;background:#fff;color:#1a1a1a;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#378ADD;box-shadow:0 0 0 2px rgba(55,138,221,.12)}
+.btn{padding:7px 16px;border:1px solid #c8c8c0;border-radius:8px;background:#fff;color:#1a1a1a;font-size:13px;cursor:pointer;font-family:inherit;transition:background .15s}
+.btn:hover{background:#f0f0ec}.btn:disabled{opacity:.5;cursor:default}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}.btn-primary:hover{background:#333}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-purple{background:#534AB7;color:#fff;border-color:#534AB7}.btn-purple:hover{background:#3C3489}
+.btn-green{background:#3B6D11;color:#fff;border-color:#3B6D11}.btn-green:hover{background:#27500A}
+.btn-orange{background:#F5722D;color:#fff;border-color:#F5722D}.btn-orange:hover{background:#d9621f}
+.day-selector{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.25rem}
+.day-btn{padding:6px 13px;border:1px solid #d0d0c8;border-radius:20px;background:#fff;color:#666;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s;position:relative;white-space:nowrap}
+.day-btn:hover{border-color:#aaa;color:#1a1a1a;background:#fafaf8}
+.day-btn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.day-btn.has-sel{border-color:#97C459}
+.day-btn.has-sel::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;background:#639922;border-radius:50%}
+.day-btn.active.has-sel::after{background:#97C459}
+.macro-bar-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.macro-cell{background:#f9f9f7;border:1px solid #e0e0d8;border-radius:8px;padding:.75rem 1rem}
+.macro-cell .lbl{font-size:11px;color:#666;margin-bottom:3px}
+.macro-cell .nums{display:flex;align-items:baseline;gap:3px}
+.macro-cell .consumed{font-size:20px;font-weight:600}
+.macro-cell .tgt{font-size:12px;color:#888}
+.progress-track{height:5px;background:#e8e8e4;border-radius:3px;margin-top:6px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width .35s}
+.pf-cal{background:#185FA5}.pf-pro{background:#3B6D11}.pf-carb{background:#854F0B}.pf-fat{background:#993556}.pf-over{background:#A32D2D}
+.meal-section{margin-bottom:1.25rem}
+.meal-section h3{font-size:15px;font-weight:500;margin-bottom:.625rem}
+.meal-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.meal-opt{border:1px solid #e0e0d8;border-radius:10px;padding:.875rem 1rem;cursor:pointer;background:#fff;position:relative;transition:border-color .15s,background .15s}
+.meal-opt:hover{border-color:#aaa;background:#fafaf8}
+.meal-opt.sel{border:1.5px solid #185FA5;background:#f0f6fd}
+.meal-opt .mo-name{font-size:13px;font-weight:500;margin-bottom:2px;padding-right:22px;color:#1a1a1a}
+.meal-opt.sel .mo-name{color:#0C447C}
+.meal-opt .mo-sub{font-size:12px;color:#888;margin-bottom:6px}
+.meal-opt.sel .mo-sub{color:#185FA5}
+.mpills{display:flex;gap:4px;flex-wrap:wrap}
+.mpill{font-size:11px;padding:2px 7px;border-radius:20px}
+.mp{background:#E6F1FB;color:#0C447C}.mc{background:#EAF3DE;color:#27500A}.mf{background:#FAEEDA;color:#633806}
+.mo-check{position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;border:1.5px solid #ccc;display:flex;align-items:center;justify-content:center;background:#fff;transition:all .15s}
+.meal-opt.sel .mo-check{background:#185FA5;border-color:#185FA5}
+.meal-actions{display:flex;gap:8px;margin-top:.5rem;flex-wrap:wrap}
+.snack-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:.5rem}
+.snack-chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid #e0e0d8;border-radius:20px;cursor:pointer;font-size:13px;background:#fff;transition:all .15s;color:#1a1a1a}
+.snack-chip:hover{border-color:#aaa;background:#fafaf8}
+.snack-chip.sel{background:#EAF3DE;border-color:#97C459;color:#27500A}
+.snack-dot{width:8px;height:8px;border-radius:50%;border:1.5px solid #ccc;flex-shrink:0;transition:all .15s}
+.snack-chip.sel .snack-dot{background:#3B6D11;border-color:#3B6D11}
+.snack-cal{font-size:11px;color:#888;margin-left:2px}
+.snack-chip.sel .snack-cal{color:#3B6D11}
+.today-log-box{background:#f9f9f7;border:1px solid #e8e8e4;border-radius:8px;padding:.75rem 1rem;margin-top:.75rem}
+.log-item{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #eee;font-size:13px}
+.log-item:last-child{border-bottom:none}
+.li-r{font-size:12px;color:#888}
+.remaining-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:.5rem 0 0;margin-top:.375rem;border-top:1px solid #eee}
+.val-good{color:#27500A;font-weight:500}.val-warn{color:#633806;font-weight:500}.val-over{color:#791F1F;font-weight:500}
+.gap-fill-box{background:#EEEDFE;border:1px solid #AFA9EC;border-radius:10px;padding:1rem;margin-top:.75rem}
+.gap-fill-box .gf-title{font-size:13px;font-weight:500;color:#3C3489;margin-bottom:.5rem}
+.gap-item{font-size:13px;color:#26215C;padding:5px 0;border-bottom:1px solid rgba(95,74,183,.15);line-height:1.5}
+.gap-item:last-child{border-bottom:none}
+.ai-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;background:#EEEDFE;color:#3C3489;border-radius:20px;font-weight:500}
+.generating{display:flex;align-items:center;gap:8px;font-size:13px;color:#666;padding:.75rem 0}
+.spinner{width:16px;height:16px;border:2px solid #e0e0d8;border-top-color:#1a1a1a;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+.spinner-sm{width:12px;height:12px;border:1.5px solid #e0e0d8;border-top-color:#888;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.log-table{width:100%;border-collapse:collapse;font-size:13px}
+.log-table th{text-align:left;padding:7px 8px;border-bottom:1px solid #d0d0c8;font-size:12px;color:#666;font-weight:500;white-space:nowrap}
+.log-table td{padding:5px 8px;border-bottom:1px solid #f0f0ec;vertical-align:middle}
+.log-table input[type=text]{font-size:13px;padding:4px 7px;width:68px}
+.log-table input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:#1a1a1a}
+.set-badge{display:inline-block;font-size:11px;background:#f0f0ec;border-radius:5px;padding:1px 7px;color:#555;white-space:nowrap}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:1rem}
+.week-day{background:#f5f5f3;border-radius:8px;padding:8px 4px;text-align:center;border:1px solid #e0e0d8}
+.week-day.trained{background:#EAF3DE;border-color:#97C459}
+.week-day .wd-name{font-size:10px;color:#888;font-weight:500;text-transform:uppercase}
+.week-day .wd-val{font-size:17px;font-weight:600;margin:3px 0 1px}
+.week-day .wd-lbl{font-size:10px;color:#888}
+.prog-row{display:grid;grid-template-columns:80px 65px 65px 65px 65px 65px 1fr;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid #f0f0ec;font-size:13px}
+.prog-row input{font-size:13px;padding:4px 6px;text-align:center}
+.prog-hdr{font-size:11px;color:#666;font-weight:500;border-bottom:1px solid #d0d0c8}
+.chart-wrap{position:relative;height:250px;margin-top:.75rem}
+.hist-table{width:100%;border-collapse:collapse;font-size:13px}
+.hist-table th{text-align:left;padding:7px 10px;border-bottom:1px solid #d0d0c8;font-size:12px;color:#666;font-weight:500;background:#f9f9f7}
+.hist-table td{padding:7px 10px;border-bottom:1px solid #f0f0ec;vertical-align:middle}
+.pct-pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;font-weight:500;min-width:46px;text-align:center}
+.pct-green{background:#EAF3DE;color:#27500A}.pct-amber{background:#FAEEDA;color:#633806}.pct-red{background:#FCEBEB;color:#791F1F}
+.token-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f0ec;font-size:13px}
+.token-row:last-child{border-bottom:none}
+.tk-label{color:#555}.tk-val{font-weight:500}.tk-cost{font-size:12px;color:#888;margin-left:6px}
+.pref-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:.5rem}
+.pref-chip{display:flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid #d0d0c8;border-radius:20px;cursor:pointer;font-size:13px;background:#fff;transition:all .15s;user-select:none}
+.pref-chip:hover{border-color:#aaa;background:#fafaf8}
+.pref-chip.on{background:#EAF3DE;border-color:#97C459;color:#27500A}
+.pref-chip.primary{background:#E6F1FB;border-color:#85B7EB;color:#0C447C}
+.pref-chip.occasional{background:#FAEEDA;border-color:#EF9F27;color:#633806}
+.freq-label{font-size:10px;padding:1px 5px;border-radius:4px;margin-left:4px;font-weight:500}
+.freq-primary{background:#B5D4F4;color:#042C53}.freq-occasional{background:#FAC775;color:#412402}
+.equip-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid #d0d0c8;border-radius:8px;cursor:pointer;font-size:13px;background:#fff;transition:all .15s;user-select:none;flex-direction:column;align-items:flex-start}
+.equip-chip.on{background:#f0f6fd;border-color:#85B7EB}
+.equip-chip-row{display:flex;align-items:center;gap:6px;width:100%}
+.equip-check{width:14px;height:14px;border-radius:4px;border:1.5px solid #ccc;flex-shrink:0;transition:all .15s}
+.equip-chip.on .equip-check{background:#185FA5;border-color:#185FA5}
+.equip-weight{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:0.5px solid #e0e0d8;width:100%}
+.equip-weight label{font-size:12px;color:#555;white-space:nowrap}
+.equip-weight input{width:70px;font-size:13px;padding:4px 8px}
+.prog-cycle-card{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.cycle-weeks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:.75rem}
+.cycle-week{border-radius:8px;padding:.625rem .75rem;text-align:center;border:1px solid #e0e0d8}
+.cycle-week.active{border-color:#185FA5;background:#E6F1FB}
+.cycle-week.done{background:#EAF3DE;border-color:#97C459}
+.cycle-week .cw-num{font-size:11px;color:#888;font-weight:500}
+.cycle-week .cw-label{font-size:13px;font-weight:600;margin:2px 0}
+.cycle-week.active .cw-label{color:#0C447C}
+.cycle-week.done .cw-label{color:#27500A}
+.shop-section{margin-bottom:1rem}
+.shop-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#888;margin-bottom:.5rem;padding-bottom:4px;border-bottom:1px solid #e0e0d8}
+.shop-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f0f0ec;font-size:13px}
+.shop-item:last-child{border-bottom:none}
+.shop-check{width:16px;height:16px;border-radius:4px;border:1px solid #d0d0c8;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;background:#fff;transition:all .15s}
+.shop-check.ticked{background:#1a1a1a;border-color:#1a1a1a}
+.shop-item.done-item .item-name{text-decoration:line-through;color:#aaa}
+.shop-qty{font-size:12px;color:#888;margin-left:auto;padding-left:8px;white-space:nowrap}
+.recipe-panel{background:#f9f9f7;border:1px solid #e0e0d8;border-radius:8px;padding:1rem;margin-top:.5rem}
+.recipe-panel h4{font-size:14px;font-weight:500;margin-bottom:.625rem}
+.recipe-servings{display:flex;align-items:center;gap:8px;margin-bottom:.75rem}
+.servings-btn{width:28px;height:28px;border:1px solid #d0d0c8;border-radius:6px;background:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#1a1a1a;font-family:inherit}
+.servings-btn:hover{background:#f0f0ec}
+.servings-count{font-size:14px;font-weight:500;min-width:20px;text-align:center}
+.recipe-section{margin-bottom:.75rem}
+.recipe-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:#888;margin-bottom:.375rem}
+.recipe-ingredient{font-size:13px;color:#444;padding:2px 0}
+.recipe-step{font-size:13px;color:#444;padding:3px 0 3px 20px;position:relative;line-height:1.5}
+.recipe-step::before{content:attr(data-n);position:absolute;left:0;color:#888;font-size:12px;top:4px}
+.recipe-macros{display:flex;gap:8px;flex-wrap:wrap;margin-top:.5rem}
+.recipe-save-row{display:flex;gap:8px;align-items:center;margin-top:.75rem;padding-top:.75rem;border-top:1px solid #e0e0d8;flex-wrap:wrap}
+.recipe-card{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.recipe-card-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.recipe-card-name{font-size:15px;font-weight:500}
+.recipe-card-meta{font-size:12px;color:#888;margin-top:2px}
+.recipe-card-macros{display:flex;gap:6px;flex-wrap:wrap;margin-top:.5rem}
+.star-btn{padding:4px 10px;border:0.5px solid #d0d0c8;border-radius:20px;background:#fff;color:#888;font-size:12px;cursor:pointer;font-family:inherit}
+.star-btn.starred{background:#FAEEDA;border-color:#EF9F27;color:#633806}
+.recipe-search{display:flex;gap:8px;margin-bottom:1rem}
+.recipe-search input{flex:1;font-size:14px}
+.step{display:flex;gap:12px;margin-bottom:1rem}
+.step-num{width:26px;height:26px;border-radius:50%;background:#1a1a1a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;margin-top:2px}
+.step-body p{font-size:14px;color:#333;margin-bottom:6px}
+.code-block{background:#f0f0ec;border:1px solid #e0e0d8;border-radius:6px;padding:10px 12px;font-family:monospace;font-size:11.5px;color:#333;white-space:pre-wrap;word-break:break-all;margin-top:6px;max-height:220px;overflow-y:auto;line-height:1.5}
+.tip{background:#f0f5fb;border-left:3px solid #378ADD;border-radius:0 8px 8px 0;padding:.75rem 1rem;font-size:13px;color:#444;margin-bottom:1rem;line-height:1.6}
+hr{border:none;border-top:1px solid #e0e0d8;margin:1.25rem 0}
+.toast{position:fixed;bottom:24px;right:24px;background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1}
+.notice{font-size:13px;padding:6px 10px;border-radius:7px;display:none;margin-top:8px}
+.notice-green{background:#EAF3DE;color:#27500A}
+.section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:#888;margin-bottom:.625rem;margin-top:1rem}
+@media(max-width:620px){
+  .macro-bar-row{grid-template-columns:1fr 1fr}
+  .form-row{grid-template-columns:1fr}
+  .prog-row{grid-template-columns:65px 50px 50px 50px 50px 50px 1fr}
+  .cycle-weeks{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Fitness Tracker</h1>
+    <div class="sub" id="hdr-sub">6'2 · 170 lbs · Build muscle · Upper body focus</div>
+  </div>
+  <div class="sync-bar">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="sync-msg">Google Sheets not connected — go to Setup tab.</span>
+    <span style="margin-left:auto;font-size:12px;color:#888" id="sync-last"></span>
+  </div>
+  <div class="phase-banner">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="phase-badge ph-build" id="phase-badge">Week 1 — Volume build</span>
+      <span style="font-size:13px;color:#555" id="phase-desc">Foundation week. Hit all sets with perfect form.</span>
+    </div>
+    <div style="font-size:12px;color:#888" id="phase-right">Goal: Build muscle · Day 1 of program</div>
+  </div>
+  <div class="metric-grid">
+    <div class="metric"><div class="lbl">Daily calories</div><div class="val" id="m-cal">—</div></div>
+    <div class="metric"><div class="lbl">Protein</div><div class="val" id="m-pro">—</div><span class="unit">g</span></div>
+    <div class="metric"><div class="lbl">Carbs</div><div class="val" id="m-carb">—</div><span class="unit">g</span></div>
+    <div class="metric"><div class="lbl">Fats</div><div class="val" id="m-fat">—</div><span class="unit">g</span></div>
+    <div class="metric"><div class="lbl">Water</div><div class="val" id="m-water">—</div><span class="unit">fl oz</span></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('workout',this)">Workout plan</button>
+    <button class="tab" onclick="showTab('log',this)">Log workout</button>
+    <button class="tab" onclick="showTab('nutrition',this)">Nutrition</button>
+    <button class="tab" onclick="showTab('meals',this)">Meals &amp; snacks</button>
+    <button class="tab" onclick="showTab('shopping',this)">Shopping list</button>
+    <button class="tab" onclick="showTab('recipes',this)">Recipes</button>
+    <button class="tab" onclick="showTab('summary',this)">Weekly</button>
+    <button class="tab" onclick="showTab('progress',this)">Progress</button>
+    <button class="tab" onclick="showTab('history',this)">History</button>
+    <button class="tab" onclick="showTab('settings',this)">Settings</button>
+    <button class="tab" onclick="showTab('setup',this)">Setup</button>
+  </div>
+
+  <!-- WORKOUT PLAN -->
+  <div id="tab-workout" class="panel active">
+    <div class="prog-cycle-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:15px;font-weight:500" id="cycle-title">4-week program cycle</div>
+          <div style="font-size:13px;color:#666;margin-top:2px" id="cycle-sub">Program adapts to your goal each cycle.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:12px;color:#888" id="library-status"></span>
+          <button class="btn btn-sm btn-purple" onclick="getWorkoutAdjustment()" id="adjust-btn">Get AI program review</button>
+        </div>
+      </div>
+      <div class="cycle-weeks" id="cycle-weeks"></div>
+    </div>
+    <div class="tip" id="workout-tip">Loading...</div>
+    <div class="day-grid" id="workout-grid"></div>
+    <div class="card" style="margin-top:1rem">
+      <div class="card-title">Form &amp; weight guidance</div>
+      <div id="form-tips" style="font-size:13px;line-height:1.9;color:#555"></div>
+    </div>
+    <div id="ai-adjustment-box" style="display:none"></div>
+  </div>
+
+  <!-- LOG WORKOUT -->
+  <div id="tab-log" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-size:16px;font-weight:500">Log a workout</div>
+        <div style="font-size:13px;color:#888" id="log-date-display"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="log-day-select" style="width:auto;font-size:13px;padding:6px 10px"></select>
+        <button class="btn btn-sm btn-primary" onclick="saveLog()">Save &amp; sync</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="log-table"><thead id="log-thead"></thead><tbody id="log-rows"></tbody></table>
+    </div>
+    <hr>
+    <div style="font-size:15px;font-weight:500;margin-bottom:.75rem">Past workouts</div>
+    <div id="past-logs" style="font-size:13px;color:#666">No workouts logged yet.</div>
+  </div>
+
+  <!-- NUTRITION -->
+  <div id="tab-nutrition" class="panel">
+    <div class="card"><div class="card-title">How your targets are calculated</div><div id="nutrition-explain" style="font-size:14px;line-height:1.8;color:#444"></div></div>
+    <div class="card"><div class="card-title">Nutrition strategy for your goal</div><div id="goal-nutrition-detail" style="font-size:14px;line-height:1.8;color:#444"></div></div>
+    <div class="card">
+      <div class="card-title">Supplement basics (optional)</div>
+      <div style="font-size:14px;line-height:1.8;color:#444">
+        <strong>Creatine monohydrate</strong> — 5g daily. Most researched supplement for strength and muscle. No loading phase.<br>
+        <strong>Protein powder</strong> — Only if hitting protein from food is difficult. Whey first.<br>
+        <strong>Caffeine / black coffee</strong> — 30 min before training. Real performance benefit.<br>
+        <strong>Vitamin D3</strong> — 2,000–4,000 IU daily, especially training indoors.
+      </div>
+    </div>
+    <div class="card"><div class="card-title">Sleep &amp; recovery</div><div style="font-size:14px;line-height:1.8;color:#444">Aim for <strong>7–9 hours</strong> per night. Muscle is built during recovery. Under 6 hours consistently reduces testosterone and blunts muscle protein synthesis.</div></div>
+  </div>
+
+  <!-- MEALS & SNACKS -->
+  <div id="tab-meals" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:1rem">
+      <div>
+        <div style="font-size:16px;font-weight:500" id="meals-heading">This week's meal plan</div>
+        <div style="font-size:13px;color:#666;margin-top:2px" id="meals-sub"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="ai-badge">AI powered</span>
+        <button class="btn btn-sm" id="refresh-btn" onclick="generateWeekMeals(false)">Refresh week</button>
+        <button class="btn btn-sm btn-primary" onclick="logDayNutrition()">Log day &amp; sync</button>
+      </div>
+    </div>
+    <div class="day-selector" id="meal-day-btns"></div>
+    <div class="macro-bar-row">
+      <div class="macro-cell"><div class="lbl">Calories</div><div class="nums"><span class="consumed" id="d-cal">0</span><span class="tgt" id="dt-cal">&nbsp;/ —</span></div><div class="progress-track"><div class="progress-fill pf-cal" id="bar-cal" style="width:0%"></div></div></div>
+      <div class="macro-cell"><div class="lbl">Protein</div><div class="nums"><span class="consumed" id="d-pro">0</span><span class="tgt" id="dt-pro">&nbsp;/ —g</span></div><div class="progress-track"><div class="progress-fill pf-pro" id="bar-pro" style="width:0%"></div></div></div>
+      <div class="macro-cell"><div class="lbl">Carbs</div><div class="nums"><span class="consumed" id="d-carb">0</span><span class="tgt" id="dt-carb">&nbsp;/ —g</span></div><div class="progress-track"><div class="progress-fill pf-carb" id="bar-carb" style="width:0%"></div></div></div>
+      <div class="macro-cell"><div class="lbl">Fat</div><div class="nums"><span class="consumed" id="d-fat">0</span><span class="tgt" id="dt-fat">&nbsp;/ —g</span></div><div class="progress-track"><div class="progress-fill pf-fat" id="bar-fat" style="width:0%"></div></div></div>
+    </div>
+    <div id="meals-loading" class="generating" style="display:none"><div class="spinner"></div><span id="meals-loading-msg">Generating this week's meals...</span></div>
+    <div id="meals-error" style="display:none;font-size:13px;color:#791F1F;background:#FCEBEB;padding:8px 12px;border-radius:7px;margin-bottom:.75rem"></div>
+    <div id="meals-content"></div>
+    <div style="margin-top:1rem;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-purple" onclick="getGapFill()" id="gap-btn">What should I eat to close today's goals?</button>
+    </div>
+    <div id="gap-loading" class="generating" style="display:none"><div class="spinner"></div><span>Analyzing your macros and today's workout...</span></div>
+    <div id="gap-fill-result" style="display:none"></div>
+    <div class="today-log-box" id="today-log-box" style="display:none">
+      <div style="font-size:11px;font-weight:600;color:#666;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px">Logged — <span id="log-day-label"></span></div>
+      <div id="today-log-items"></div>
+    </div>
+  </div>
+
+  <!-- SHOPPING LIST -->
+  <div id="tab-shopping" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:1rem">
+      <div>
+        <div style="font-size:16px;font-weight:500">Shopping list</div>
+        <div style="font-size:13px;color:#666;margin-top:2px">Built from your weekly meal selections with estimated quantities</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="ai-badge">AI powered</span>
+        <button class="btn btn-sm btn-green" onclick="buildShoppingList()" id="build-list-btn">Build list</button>
+        <button class="btn btn-sm" onclick="copyShoppingList()">Copy list</button>
+        <button class="btn btn-sm btn-orange" onclick="openGoogleShopping()">Search Google Shopping</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Select days to include</div>
+      <div style="font-size:13px;color:#666;margin-bottom:.75rem">Green dot = meals selected for that day. All toggled-on days are included.</div>
+      <div class="day-selector" id="shop-day-btns"></div>
+      <div style="background:#f9f9f7;border:1px solid #e8e8e4;border-radius:8px;padding:.75rem 1rem;margin-top:.5rem;font-size:13px;color:#666" id="shop-day-summary">Toggle days above then click Build list.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Manual additions</div>
+      <div style="font-size:13px;color:#666;margin-bottom:.625rem">One item per line. Always included in the list.</div>
+      <textarea id="manual-additions" rows="4" style="resize:vertical;font-size:13px" placeholder="e.g.&#10;Olive oil&#10;Hot sauce&#10;Protein powder"></textarea>
+    </div>
+    <div id="shop-loading" class="generating" style="display:none"><div class="spinner"></div><span>Generating shopping list with quantities...</span></div>
+    <div id="shop-error" style="display:none;font-size:13px;color:#791F1F;background:#FCEBEB;padding:8px 12px;border-radius:7px;margin-bottom:.75rem"></div>
+    <div id="shop-list-output"></div>
+    <div class="notice notice-green" id="copy-notice">List copied to clipboard.</div>
+    <div style="font-size:13px;padding:8px 12px;background:#FAEEDA;color:#633806;border-radius:7px;display:none;margin-top:8px" id="instacart-notice"></div>
+  </div>
+
+  <!-- RECIPES -->
+  <div id="tab-recipes" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:1rem">
+      <div>
+        <div style="font-size:16px;font-weight:500">Saved recipes</div>
+        <div style="font-size:13px;color:#666;margin-top:2px" id="recipe-count-label">0 recipes saved</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="recipe-filter" style="width:auto;font-size:13px;padding:5px 10px" onchange="renderRecipesTab()">
+          <option value="all">All recipes</option>
+          <option value="starred">Starred only</option>
+        </select>
+      </div>
+    </div>
+    <div class="recipe-search">
+      <input type="text" id="recipe-search-input" placeholder="Search recipes..." oninput="renderRecipesTab()">
+    </div>
+    <div id="recipes-list"></div>
+    <div id="recipes-empty" style="font-size:14px;color:#888;padding:2rem 0;text-align:center">No recipes saved yet. Generate a recipe from any meal in the Meals &amp; snacks tab.</div>
+  </div>
+
+  <!-- WEEKLY SUMMARY -->
+  <div id="tab-summary" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <div style="font-size:16px;font-weight:500">Weekly summary</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-sm" onclick="changeWeek(-1)">&#8592;</button>
+        <span id="week-label" style="font-size:13px;color:#666;min-width:170px;text-align:center"></span>
+        <button class="btn btn-sm" onclick="changeWeek(1)">&#8594;</button>
+      </div>
+    </div>
+    <div class="metric-grid" id="week-metrics"></div>
+    <div class="week-grid" id="week-grid"></div>
+    <div class="card"><div class="card-title">Workouts this week</div><div id="week-detail" style="font-size:13px;color:#555;line-height:1.8"></div></div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div id="tab-progress" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <div style="font-size:16px;font-weight:500">Weekly check-in</div>
+      <button class="btn btn-sm btn-primary" onclick="saveProgress()">Save &amp; sync</button>
+    </div>
+    <div class="card" id="progress-goal-tip"></div>
+    <div class="card">
+      <div style="overflow-x:auto">
+        <div class="prog-row prog-hdr"><span>Date</span><span>Weight</span><span>Chest</span><span>Waist</span><span>Arms</span><span>Shoulders</span><span>Notes</span></div>
+        <div class="prog-row">
+          <input type="text" id="p-date" placeholder="MM/DD/YY">
+          <input type="number" id="p-weight" placeholder="lbs" step="0.5">
+          <input type="number" id="p-chest" placeholder="in" step="0.25">
+          <input type="number" id="p-waist" placeholder="in" step="0.25">
+          <input type="number" id="p-arms" placeholder="in" step="0.25">
+          <input type="number" id="p-shoulders" placeholder="in" step="0.25">
+          <input type="text" id="p-notes" placeholder="Notes...">
+        </div>
+        <div id="progress-history"></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-title">Weight trend</div><div class="chart-wrap"><canvas id="weight-chart"></canvas></div></div>
+    <div class="card"><div class="card-title">Measurement trends</div><div class="chart-wrap"><canvas id="measure-chart"></canvas></div></div>
+    <div class="tip">Weigh at the same time daily (morning, after bathroom). Weekly average beats any single reading. Growing arm measurements with stable scale weight = the plan is working.</div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-history" class="panel">
+    <div style="font-size:16px;font-weight:500;margin-bottom:1rem">Historic nutrition &amp; training</div>
+    <div id="hist-monthly" style="margin-bottom:1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px"></div>
+    <div class="card">
+      <div class="card-title">Daily log</div>
+      <div style="overflow-x:auto">
+        <table class="hist-table">
+          <thead><tr><th>Date</th><th>Phase</th><th>Cal %</th><th>Protein %</th><th>Carbs %</th><th>Fat %</th><th>Workout %</th><th>Notes</th></tr></thead>
+          <tbody id="hist-body"></tbody>
+        </table>
+      </div>
+      <div id="hist-empty" style="font-size:13px;color:#888;padding:.75rem 0">No history yet. Log meals and workouts to build your record.</div>
+    </div>
+    <div class="tip" style="margin-top:.5rem">Color guide: <span class="pct-pill pct-green" style="display:inline-block">90%+</span> goal hit &nbsp;<span class="pct-pill pct-amber" style="display:inline-block">70–89%</span> close &nbsp;<span class="pct-pill pct-red" style="display:inline-block">below 70%</span> missed</div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="tab-settings" class="panel">
+    <div class="card">
+      <div class="card-title">Profile</div>
+      <div class="form-row">
+        <div><label class="fl">Weight (lbs)</label><input type="number" id="s-weight" value="170" step="1"></div>
+        <div><label class="fl">Age</label><input type="number" id="s-age" value="28"></div>
+      </div>
+      <div class="form-row">
+        <div><label class="fl">Height</label><input type="text" id="s-height" value="6'2"></div>
+        <div><label class="fl">Biological sex</label><select id="s-sex"><option value="male">Male</option><option value="female">Female</option></select></div>
+      </div>
+      <div class="form-row">
+        <div><label class="fl">Activity level</label>
+          <select id="s-activity">
+            <option value="1.375">Lightly active</option>
+            <option value="1.55" selected>Moderately active</option>
+            <option value="1.725">Very active</option>
+          </select>
+        </div>
+        <div><label class="fl">Goal</label>
+          <select id="s-goal">
+            <option value="surplus" selected>Build muscle (surplus)</option>
+            <option value="cut">Lose fat (deficit)</option>
+            <option value="maintain">Maintain / recomp</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div><label class="fl">Program start date</label><input type="date" id="s-startdate"></div>
+        <div><label class="fl">Current cycle week (1–4)</label>
+          <select id="s-cycleweek">
+            <option value="1" selected>Week 1 — Volume build</option>
+            <option value="2">Week 2 — Volume increase</option>
+            <option value="3">Week 3 — Peak volume</option>
+            <option value="4">Week 4 — Deload</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Equipment</div>
+      <div style="font-size:13px;color:#555;margin-bottom:.75rem">Select all equipment you have access to. For weighted equipment, enter your heaviest available weight.</div>
+      <div class="pref-grid" id="equipment-chips" style="gap:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Preferred proteins</div>
+      <div style="font-size:13px;color:#555;margin-bottom:.5rem">Click once = <strong>primary</strong> (used often) · Click again = <strong>occasional</strong> · Click again = off</div>
+      <div class="pref-grid" id="protein-chips"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Snack preferences</div>
+      <div class="section-label">Categories</div>
+      <div class="pref-grid" id="snack-cat-chips"></div>
+      <div class="section-label" style="margin-top:1rem">Preferred brands / specific items</div>
+      <textarea id="s-brands" rows="2" style="resize:vertical;margin-top:.25rem" placeholder="e.g. Chomps, Fairlife, Quest bars, Chobani, Babybel, Clif bars..."></textarea>
+    </div>
+    <div class="card">
+      <div class="card-title">Cuisine styles</div>
+      <div style="font-size:13px;color:#555;margin-bottom:.5rem">Toggle off styles you don't want this week.</div>
+      <div class="pref-grid" id="cuisine-chips"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Food dislikes / restrictions</div>
+      <textarea id="s-dislikes" rows="2" style="resize:vertical">No seafood, no tofu, no kale, no brussels sprouts.</textarea>
+    </div>
+    <div class="card">
+      <div class="card-title">API keys</div>
+      <div class="form-row">
+        <div><label class="fl">Anthropic API key</label><input type="password" id="s-apikey" placeholder="sk-ant-..."></div>
+        <div><label class="fl">Google Sheets URL</label><input type="text" id="s-sheeturl" placeholder="https://script.google.com/macros/s/.../exec"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveSettings()">Save all settings</button>
+    <div class="notice notice-green" id="settings-saved">Settings saved.</div>
+  </div>
+
+  <!-- SETUP -->
+  <div id="tab-setup" class="panel">
+    <div class="card">
+      <div class="card-title">Connect Google Sheets — one-time setup</div>
+      <p style="font-size:14px;color:#555;margin-bottom:1.25rem">Takes ~5 minutes. After setup every log entry syncs automatically.</p>
+      <div class="step"><div class="step-num">1</div><div class="step-body"><p>Go to <a href="https://script.google.com" target="_blank">script.google.com</a> and click <strong>New project</strong>.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body"><p>Delete everything and paste this script:</p><div class="code-block" id="apps-script-code"></div><button class="btn btn-sm" style="margin-top:8px" onclick="copyScript()">Copy script</button></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body"><p>Click <strong>Deploy → New deployment</strong>. Type: <strong>Web app</strong>. Access: <strong>Anyone</strong>. Deploy and authorize.</p></div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body"><p>Copy the Web app URL → paste in <strong>Settings → Google Sheets URL</strong> → Save settings.</p></div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body"><p>Sheet named <strong>Fitness Tracker Data</strong> appears in Drive on first sync. Tabs: Workouts, Progress, Nutrition, Daily History, Shopping Lists, Recipes.</p></div></div>
+      <div class="step"><div class="step-num">6</div><div class="step-body"><p>If you already deployed before: re-deploy with the new script to get updated tabs (Recipes, Shopping Lists).</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Connection &amp; API token usage</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div class="sync-dot" id="setup-dot"></div>
+        <span id="setup-status-msg" style="font-size:14px;color:#555">Not connected</span>
+      </div>
+      <button class="btn btn-sm" onclick="testConnection()">Test connection</button>
+      <span id="test-result" style="font-size:13px;color:#555;margin-left:10px"></span>
+      <hr>
+      <div style="font-size:14px;font-weight:500;margin-bottom:.75rem">Anthropic API token usage</div>
+      <div id="token-display"></div>
+      <div style="margin-top:.75rem"><a href="https://console.anthropic.com/settings/billing" target="_blank" class="btn btn-sm">View billing &amp; balance ↗</a></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const WORKOUT_BASE=[
+  {day:"Monday",label:"Push — chest, shoulders, triceps",badge:"upper",exercises:[
+    {name:"Kettlebell floor press",yt:"https://www.youtube.com/watch?v=GNkVJXSAMkI",muscles:["chest","triceps"],tip:"Lie flat, press straight up. 3 sec descent. Primary chest and tricep builder."},
+    {name:"Kettlebell shoulder press",yt:"https://www.youtube.com/watch?v=_RlRDXh9oeM",muscles:["shoulders","triceps"],tip:"Standing or seated. Core braced, don't arch lower back."},
+    {name:"Lateral raises",yt:"https://www.youtube.com/watch?v=3VcKaXpzqRo",muscles:["shoulders"],tip:"Slight elbow bend, raise to shoulder height, 3 sec lowering."},
+    {name:"Tricep overhead extension",yt:"https://www.youtube.com/watch?v=YbX7Wd8jQ-Q",muscles:["triceps"],tip:"Both hands on one kettlebell overhead. Elbows stay in, lower behind head."},
+    {name:"Push-ups",yt:"https://www.youtube.com/watch?v=IODxDxX7oi4",muscles:["chest","triceps","shoulders"],tip:"Slow to 3 sec down/1 up when easy. Elevate feet to progress."}
+  ]},
+  {day:"Tuesday",label:"Pull — back, biceps",badge:"upper",exercises:[
+    {name:"Kettlebell bent-over row",yt:"https://www.youtube.com/watch?v=6FGgAKjlFoI",muscles:["back","biceps"],tip:"Hinge at hips, back flat. Pull to hip not chest. Squeeze shoulder blade at top."},
+    {name:"Single-arm row",yt:"https://www.youtube.com/watch?v=pYcpY20QaE8",muscles:["back","biceps"],tip:"Brace one hand on a surface. Full range — shoulder drops at bottom, retracts at top."},
+    {name:"Kettlebell curl",yt:"https://www.youtube.com/watch?v=av7-8igSXTs",muscles:["biceps"],tip:"No swinging. Supinate at top for full contraction."},
+    {name:"Hammer curl",yt:"https://www.youtube.com/watch?v=zC3nLlEvin4",muscles:["biceps","forearms"],tip:"Neutral grip throughout. Hits the brachialis."},
+    {name:"High pull",yt:"https://www.youtube.com/watch?v=6KOFmAnsaWk",muscles:["back","shoulders"],tip:"Hinge, drive elbows up explosively as you stand, control back down."}
+  ]},
+  {day:"Wednesday",label:"Legs — quads, hamstrings, glutes, calves",badge:"lower",exercises:[
+    {name:"Goblet squat",yt:"https://www.youtube.com/watch?v=MeIiIdhvXT4",muscles:["quads","glutes"],tip:"One kettlebell at chest. Feet shoulder-width, toes slightly out. Hit parallel or below."},
+    {name:"Romanian deadlift",yt:"https://www.youtube.com/watch?v=7vDOFzHnMZQ",muscles:["hamstrings","glutes"],tip:"Kettlebells at sides. Hinge and push hips back — feel the hamstring stretch."},
+    {name:"Reverse lunge",yt:"https://www.youtube.com/watch?v=xrPteyQLGAo",muscles:["quads","glutes"],tip:"Step back, back knee hovers near floor. Front shin stays vertical."},
+    {name:"Glute bridge",yt:"https://www.youtube.com/watch?v=8bbE64NuDTU",muscles:["glutes","hamstrings"],tip:"Kettlebell on hips. Drive through heels, squeeze glutes hard at top for 1 sec."},
+    {name:"Calf raise",yt:"https://www.youtube.com/watch?v=-M4-G8p1fCI",muscles:["calves"],tip:"On edge of step, kettlebells at sides. Full range — heels below step, rise to toes."}
+  ]},
+  {day:"Thursday",label:"Core + arms (arm emphasis)",badge:"upper",exercises:[
+    {name:"Curl into press superset",yt:"https://www.youtube.com/watch?v=_RlRDXh9oeM",muscles:["biceps","shoulders"],tip:"8 curls immediately into 8 presses, no rest between. Rest 90 sec after."},
+    {name:"Concentration curl",yt:"https://www.youtube.com/watch?v=0AUGkch3tzc",muscles:["biceps"],tip:"Seated, elbow braced on inner thigh. Slow curl. Full squeeze at top."},
+    {name:"Skull crusher (floor)",yt:"https://www.youtube.com/watch?v=d_KZxkY_0cM",muscles:["triceps"],tip:"Press up, hinge elbows to lower to temples. Floor limits range, protecting elbows."},
+    {name:"Plank",yt:"https://www.youtube.com/watch?v=yeKv5oX_6GY",muscles:["core","glutes"],tip:"Straight line head to heels. Squeeze glutes and abs simultaneously."},
+    {name:"Dead bug",yt:"https://www.youtube.com/watch?v=4XLEnwUr1d8",muscles:["core"],tip:"Arms vertical, knees 90 degrees. Extend opposite arm/leg toward floor. Lower back stays pressed in."},
+    {name:"Russian twist",yt:"https://www.youtube.com/watch?v=wkD8rjkodUI",muscles:["core","obliques"],tip:"Hold one kettlebell, lean back, rotate side to side with control."}
+  ]},
+  {day:"Friday",label:"Full body + conditioning",badge:"full",exercises:[
+    {name:"Kettlebell swing",yt:"https://www.youtube.com/watch?v=sSESeQAir2M",muscles:["hamstrings","glutes","back"],tip:"Hip hinge not squat. Hike bell back, snap hips forward explosively."},
+    {name:"Clean and press",yt:"https://www.youtube.com/watch?v=G3SK7ohxnbQ",muscles:["shoulders","triceps","back","quads"],tip:"Clean to rack position, then press overhead. One fluid motion."},
+    {name:"Kettlebell deadlift",yt:"https://www.youtube.com/watch?v=YFu24mMDR2A",muscles:["hamstrings","glutes","back"],tip:"Two kettlebells between feet. Hinge, grip, brace core, drive through heels."},
+    {name:"Farmer carry",yt:"https://www.youtube.com/watch?v=rt17lmnaLSM",muscles:["core","forearms","traps"],tip:"Kettlebells at sides, walk tall shoulders back. Builds grip, traps, and core stability."},
+    {name:"Renegade row",yt:"https://www.youtube.com/watch?v=fFm5phmWZvo",muscles:["back","core","shoulders"],tip:"Push-up position, hands on kettlebells. Row one arm while other stabilizes."}
+  ]},
+  {day:"Saturday",label:"Active recovery",badge:"rest",exercises:[
+    {name:"Light walk or bike",yt:"",muscles:[],tip:"Keep heart rate low enough to hold a conversation."},
+    {name:"Full-body stretch",yt:"",muscles:[],tip:"Hip flexors, thoracic spine, chest, and lats."}
+  ]},
+  {day:"Sunday",label:"Rest day",badge:"rest",exercises:[
+    {name:"Complete rest",yt:"",muscles:[],tip:"No training. Muscle is built today, not in the gym."},
+    {name:"Meal prep",yt:"",muscles:[],tip:"Use this time to batch cook for the week."}
+  ]}
+];
+
+const PHASE_CONFIG={
+  surplus:{phases:[
+    {week:1,label:"Volume build",desc:"Foundation week. Hit all sets with perfect form.",sets:{main:3,acc:3},reps:{main:"10-12",acc:"12-15"},rest:"90 sec"},
+    {week:2,label:"Volume increase",desc:"Add one set to main lifts. Push to top of rep ranges.",sets:{main:4,acc:3},reps:{main:"10-12",acc:"12-15"},rest:"90 sec"},
+    {week:3,label:"Peak volume",desc:"Highest volume week. Four sets across the board.",sets:{main:4,acc:4},reps:{main:"8-12",acc:"12-15"},rest:"90-120 sec"},
+    {week:4,label:"Deload",desc:"Planned recovery. Drop to 2 sets, lighter weight.",sets:{main:2,acc:2},reps:{main:"12-15",acc:"15"},rest:"60 sec"}
+  ],tip:"You're in a calorie surplus — use it. Push harder than last week on every main lift."},
+  cut:{phases:[
+    {week:1,label:"Strength preserve",desc:"In a deficit — maintain strength. Hit your numbers from last cycle.",sets:{main:3,acc:3},reps:{main:"10-15",acc:"15"},rest:"60 sec"},
+    {week:2,label:"Density focus",desc:"Shorter rest to increase calorie burn.",sets:{main:3,acc:3},reps:{main:"12-15",acc:"15"},rest:"45-60 sec"},
+    {week:3,label:"High rep conditioning",desc:"Metabolic focus. Higher reps, controlled rest.",sets:{main:3,acc:3},reps:{main:"15",acc:"15-20"},rest:"45 sec"},
+    {week:4,label:"Deload",desc:"Recovery. Your body is in a deficit — it needs this.",sets:{main:2,acc:2},reps:{main:"12-15",acc:"15"},rest:"60 sec"}
+  ],tip:"You're in a calorie deficit — preserve the muscle you have. Don't try to set PRs."},
+  maintain:{phases:[
+    {week:1,label:"Moderate volume",desc:"Balanced approach. Solid sets, moderate reps.",sets:{main:3,acc:3},reps:{main:"10-12",acc:"12"},rest:"75 sec"},
+    {week:2,label:"Strength emphasis",desc:"Slightly heavier, lower reps on main lifts.",sets:{main:4,acc:3},reps:{main:"8-10",acc:"12"},rest:"90 sec"},
+    {week:3,label:"Volume emphasis",desc:"Higher reps, more sets. Different stimulus.",sets:{main:4,acc:3},reps:{main:"12-15",acc:"15"},rest:"60-75 sec"},
+    {week:4,label:"Deload",desc:"Active recovery week.",sets:{main:2,acc:2},reps:{main:"12",acc:"12"},rest:"60 sec"}
+  ],tip:"Maintenance is about consistency. Alternate between heavier and lighter weeks."}
+};
+
+const PROTEIN_OPTIONS=["Beef","Chicken","Pork","Lamb","Turkey","Bison","Venison","Eggs","Salmon","Shrimp","Tuna","Sausage","Bacon"];
+const SNACK_CATS=["Grab-and-go (no prep)","Quick-prep (under 5 min)","Drink-based (shakes, milk)","Savory","Sweet","High-protein focus","Lower-calorie options"];
+const CUISINE_OPTIONS=["Tex-Mex / Mexican","American comfort","Italian","Asian-inspired","Mediterranean","BBQ / Grilled","Breakfast-style anytime"];
+const FULL_DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const EQUIPMENT_OPTIONS=[
+  {id:"bodyweight",label:"Bodyweight only",weighted:false},
+  {id:"dumbbells",label:"Dumbbells",weighted:true,wlabel:"Heaviest pair (lbs)"},
+  {id:"kettlebells",label:"Kettlebells",weighted:true,wlabel:"Heaviest (lbs)"},
+  {id:"bands",label:"Resistance bands",weighted:false},
+  {id:"bench",label:"Weight bench",weighted:false},
+  {id:"pullupbar",label:"Pull-up bar",weighted:false},
+  {id:"barbell",label:"Barbell & plates",weighted:true,wlabel:"Max loaded (lbs)"},
+  {id:"cable",label:"Cable machine",weighted:false},
+  {id:"treadmill",label:"Treadmill",weighted:false},
+  {id:"bike",label:"Stationary bike",weighted:false},
+  {id:"jumprope",label:"Jump rope",weighted:false},
+  {id:"foam",label:"Foam roller / mobility",weighted:false}
+];
+
+const BASELINE_SWAPS={
+  "Kettlebell floor press":[
+    {name:"Dumbbell floor press",muscles:["chest","triceps"],sets:"Same",tip:"Greater range of motion than kettlebells. Control the descent — 3 sec down.",yt:"https://www.youtube.com/results?search_query=dumbbell+floor+press+form"},
+    {name:"Push-up weighted",muscles:["chest","triceps"],sets:"Same",tip:"Place a weight plate on your back. Slow tempo is more effective than added load.",yt:"https://www.youtube.com/results?search_query=weighted+push+up+form"},
+    {name:"Svend press",muscles:["chest"],sets:"Same",tip:"Press two plates together at chest height and push outward. Intense chest squeeze.",yt:"https://www.youtube.com/results?search_query=svend+press+form"}
+  ],
+  "Kettlebell shoulder press":[
+    {name:"Dumbbell shoulder press",muscles:["shoulders","triceps"],sets:"Same",tip:"Full press overhead, control the descent. Can be seated or standing.",yt:"https://www.youtube.com/results?search_query=dumbbell+shoulder+press+form"},
+    {name:"Arnold press",muscles:["shoulders","triceps"],sets:"Same",tip:"Start with palms facing you, rotate outward as you press. Hits all three deltoid heads.",yt:"https://www.youtube.com/results?search_query=arnold+press+form"},
+    {name:"Pike push-up",muscles:["shoulders","triceps"],sets:"Same",tip:"Bodyweight. Hips high, head toward floor. Press down and up. Excellent shoulder builder.",yt:"https://www.youtube.com/results?search_query=pike+push+up+form"}
+  ],
+  "Lateral raises":[
+    {name:"Band lateral raise",muscles:["shoulders"],sets:"Same",tip:"Stand on band, raise arms to shoulder height. Constant tension, joint-friendly.",yt:"https://www.youtube.com/results?search_query=band+lateral+raise+form"},
+    {name:"Leaning lateral raise",muscles:["shoulders"],sets:"Same",tip:"Hold a fixed object, lean out, raise the other arm. Greater range and stretch.",yt:"https://www.youtube.com/results?search_query=leaning+lateral+raise+form"},
+    {name:"Upright row",muscles:["shoulders","traps"],sets:"Same",tip:"Pull dumbbells straight up along body to chin. Keep elbows above wrists.",yt:"https://www.youtube.com/results?search_query=upright+row+dumbbell+form"}
+  ],
+  "Tricep overhead extension":[
+    {name:"Tricep dips bench",muscles:["triceps"],sets:"Same",tip:"Hands on bench behind you, lower until elbows reach 90 degrees. Add weight on lap to progress.",yt:"https://www.youtube.com/results?search_query=tricep+bench+dips+form"},
+    {name:"Close-grip push-up",muscles:["triceps","chest"],sets:"Same",tip:"Hands shoulder-width or narrower. Elbows stay close to sides throughout.",yt:"https://www.youtube.com/results?search_query=close+grip+push+up+form"},
+    {name:"Tricep kickback",muscles:["triceps"],sets:"Same",tip:"Hinge forward, upper arm parallel to floor, extend arm fully. Squeeze at full extension.",yt:"https://www.youtube.com/results?search_query=tricep+kickback+form"}
+  ],
+  "Push-ups":[
+    {name:"Diamond push-up",muscles:["triceps","chest"],sets:"Same",tip:"Hands forming a diamond shape. Intense tricep emphasis. Keep elbows tracking back not out.",yt:"https://www.youtube.com/results?search_query=diamond+push+up+form"},
+    {name:"Decline push-up",muscles:["upper chest","shoulders"],sets:"Same",tip:"Feet elevated on bench. Shifts emphasis to upper chest and shoulders.",yt:"https://www.youtube.com/results?search_query=decline+push+up+form"},
+    {name:"Archer push-up",muscles:["chest","triceps"],sets:"Same",tip:"Wide hands, shift weight to one arm as you lower. Unilateral chest challenge.",yt:"https://www.youtube.com/results?search_query=archer+push+up+form"}
+  ],
+  "Kettlebell bent-over row":[
+    {name:"Dumbbell bent-over row",muscles:["back","biceps"],sets:"Same",tip:"Same movement, potentially heavier load. Keep back flat, pull to hip not chest.",yt:"https://www.youtube.com/results?search_query=dumbbell+bent+over+row+form"},
+    {name:"Inverted row",muscles:["back","biceps"],sets:"Same",tip:"Lie under a sturdy table, grip edge, row chest to surface. Bodyweight back exercise.",yt:"https://www.youtube.com/results?search_query=inverted+row+form"},
+    {name:"Band pull-apart",muscles:["upper back","rear delts"],sets:"Same sets x 15",tip:"Hold band at shoulder width, pull apart to chest. Excellent rear delt activator.",yt:"https://www.youtube.com/results?search_query=band+pull+apart+form"}
+  ],
+  "Single-arm row":[
+    {name:"Chest-supported row",muscles:["back","biceps"],sets:"Same",tip:"Lie face down on incline bench or cushion. Removes lower back from the equation.",yt:"https://www.youtube.com/results?search_query=chest+supported+row+dumbbells+form"},
+    {name:"Seal row",muscles:["back","biceps"],sets:"Same",tip:"Lie face down on elevated surface, rows hang free below. Strict back movement.",yt:"https://www.youtube.com/results?search_query=seal+row+form"},
+    {name:"Renegade row",muscles:["back","core"],sets:"Same",tip:"Push-up position, row one arm. Challenges core stability alongside back strength.",yt:"https://www.youtube.com/results?search_query=renegade+row+form"}
+  ],
+  "Kettlebell curl":[
+    {name:"Dumbbell curl",muscles:["biceps"],sets:"Same",tip:"Supinate at top for full peak contraction. No swinging.",yt:"https://www.youtube.com/results?search_query=dumbbell+bicep+curl+form"},
+    {name:"Band curl",muscles:["biceps"],sets:"Same",tip:"Stand on band, curl up. Constant tension throughout — effective bicep builder.",yt:"https://www.youtube.com/results?search_query=resistance+band+curl+form"},
+    {name:"Isometric curl hold",muscles:["biceps"],sets:"3 holds x 30 sec",tip:"Hold dumbbell at 90 degrees for 30 seconds each arm. Simple but brutally effective.",yt:"https://www.youtube.com/results?search_query=isometric+curl+form"}
+  ],
+  "Hammer curl":[
+    {name:"Cross-body hammer curl",muscles:["biceps","brachialis"],sets:"Same",tip:"Curl across your body to opposite shoulder. Different angle hits the brachialis harder.",yt:"https://www.youtube.com/results?search_query=cross+body+hammer+curl+form"},
+    {name:"Reverse curl",muscles:["forearms","biceps"],sets:"Same",tip:"Overhand grip on curl. Hits brachioradialis and forearms heavily. Adds forearm thickness.",yt:"https://www.youtube.com/results?search_query=reverse+curl+form"},
+    {name:"Zottman curl",muscles:["biceps","forearms"],sets:"Same",tip:"Curl up with supinated grip, rotate to pronated at top, lower slowly. Hits biceps and forearms.",yt:"https://www.youtube.com/results?search_query=zottman+curl+form"}
+  ],
+  "High pull":[
+    {name:"Pull-up",muscles:["back","biceps"],sets:"3 x max",tip:"Hang from bar, pull chin over. If unable to do full reps, do negatives — jump up and lower slowly.",yt:"https://www.youtube.com/results?search_query=pull+up+form+tutorial"},
+    {name:"Band pull-up assist",muscles:["back","biceps"],sets:"3 x 8-10",tip:"Loop band around bar, place knee in loop. Reduces bodyweight for pull-up assistance.",yt:"https://www.youtube.com/results?search_query=band+assisted+pull+up+form"},
+    {name:"Upright row dumbbell",muscles:["shoulders","traps"],sets:"Same",tip:"Pull dumbbells straight up along body to chin. Keep elbows above wrists throughout.",yt:"https://www.youtube.com/results?search_query=upright+row+form"}
+  ],
+  "Goblet squat":[
+    {name:"Dumbbell squat",muscles:["quads","glutes"],sets:"Same",tip:"Hold dumbbells at sides. Can go heavier than goblet. Keep chest up throughout.",yt:"https://www.youtube.com/results?search_query=dumbbell+squat+form"},
+    {name:"Tempo squat",muscles:["quads","glutes"],sets:"Same sets x 15",tip:"Slow 4 sec descent, 1 sec pause at bottom, 2 sec up. Tempo makes bodyweight challenging.",yt:"https://www.youtube.com/results?search_query=tempo+squat+form"},
+    {name:"Jump squat",muscles:["quads","glutes","calves"],sets:"3 x 10",tip:"Bodyweight. Descend to squat, explode up to jump. Land soft. Power and conditioning.",yt:"https://www.youtube.com/results?search_query=jump+squat+form"}
+  ],
+  "Romanian deadlift":[
+    {name:"Dumbbell RDL",muscles:["hamstrings","glutes"],sets:"Same",tip:"Same movement. Can go heavier. Focus on the hamstring stretch at bottom.",yt:"https://www.youtube.com/results?search_query=dumbbell+romanian+deadlift+form"},
+    {name:"Single-leg RDL",muscles:["hamstrings","glutes","core"],sets:"Same",tip:"Balance on one leg, hinge forward. Each side works independently. Excellent balance developer.",yt:"https://www.youtube.com/results?search_query=single+leg+romanian+deadlift+form"},
+    {name:"Nordic curl assisted",muscles:["hamstrings"],sets:"3 x 5-8",tip:"Anchor feet under bench, lower body toward floor under control. Most effective hamstring exercise.",yt:"https://www.youtube.com/results?search_query=nordic+hamstring+curl+form"}
+  ],
+  "Reverse lunge":[
+    {name:"Bulgarian split squat",muscles:["quads","glutes"],sets:"Same",tip:"Rear foot elevated on bench. Most challenging single-leg movement. Enormous quad and glute builder.",yt:"https://www.youtube.com/results?search_query=bulgarian+split+squat+form"},
+    {name:"Forward lunge",muscles:["quads","glutes"],sets:"Same",tip:"Step forward instead of back. More quad dominant. Keep front shin vertical, chest up.",yt:"https://www.youtube.com/results?search_query=forward+lunge+form"},
+    {name:"Lateral lunge",muscles:["quads","glutes","groin"],sets:"Same",tip:"Step out to the side, sit into the hip. Great for hip mobility alongside leg strength.",yt:"https://www.youtube.com/results?search_query=lateral+lunge+form"}
+  ],
+  "Glute bridge":[
+    {name:"Hip thrust bench",muscles:["glutes","hamstrings"],sets:"Same",tip:"Upper back on bench, weight across hips. Greater range than floor bridge. Primary glute builder.",yt:"https://www.youtube.com/results?search_query=hip+thrust+form"},
+    {name:"Single-leg glute bridge",muscles:["glutes","hamstrings"],sets:"Same",tip:"One leg extended, bridge on single leg. Twice the challenge per side. No equipment needed.",yt:"https://www.youtube.com/results?search_query=single+leg+glute+bridge+form"},
+    {name:"Donkey kick",muscles:["glutes"],sets:"3 x 15 each",tip:"On hands and knees, kick one leg back and up. Keep back flat. Excellent glute isolation.",yt:"https://www.youtube.com/results?search_query=donkey+kick+form"}
+  ],
+  "Calf raise":[
+    {name:"Single-leg calf raise",muscles:["calves"],sets:"3 x 15 each",tip:"Balance on one leg, full range of motion. Doubles the load per calf.",yt:"https://www.youtube.com/results?search_query=single+leg+calf+raise+form"},
+    {name:"Seated calf raise",muscles:["calves","soleus"],sets:"Same",tip:"Seated with weight on knees. Hits the soleus more than standing. Higher rep ranges work best.",yt:"https://www.youtube.com/results?search_query=seated+calf+raise+form"},
+    {name:"Jump rope calf focus",muscles:["calves"],sets:"3 x 60 sec",tip:"Stay on the balls of your feet, small controlled bounces. Same ankle mechanics as rope.",yt:"https://www.youtube.com/results?search_query=jump+rope+calf+workout"}
+  ],
+  "Curl into press superset":[
+    {name:"21s curl variation",muscles:["biceps","shoulders"],sets:"3 x 21",tip:"7 bottom-half curls, 7 top-half, 7 full curls no rest between. Extreme bicep pump.",yt:"https://www.youtube.com/results?search_query=21s+bicep+curl+form"},
+    {name:"Dumbbell thruster",muscles:["shoulders","quads","triceps"],sets:"Same",tip:"Front rack squat down, drive up and press overhead in one motion. Full body superset.",yt:"https://www.youtube.com/results?search_query=dumbbell+thruster+form"},
+    {name:"Curl plus front raise",muscles:["biceps","shoulders"],sets:"Same",tip:"Curl up then front raise with same weight. Two movements, one continuous motion.",yt:"https://www.youtube.com/results?search_query=dumbbell+curl+front+raise+combo"}
+  ],
+  "Concentration curl":[
+    {name:"Preacher curl improvised",muscles:["biceps"],sets:"Same",tip:"Use the back of a chair as a preacher pad. Isolates biceps completely — no shoulder involvement.",yt:"https://www.youtube.com/results?search_query=improvised+preacher+curl+form"},
+    {name:"Spider curl",muscles:["biceps"],sets:"Same",tip:"Lie face down on incline bench, arms hanging. Curl up. Eliminates all body English.",yt:"https://www.youtube.com/results?search_query=spider+curl+form"},
+    {name:"Band concentration curl",muscles:["biceps"],sets:"Same",tip:"Same position with a resistance band. Constant tension hits the peak contraction harder.",yt:"https://www.youtube.com/results?search_query=band+concentration+curl+form"}
+  ],
+  "Skull crusher (floor)":[
+    {name:"Close-grip floor press",muscles:["triceps","chest"],sets:"Same",tip:"Narrow grip, elbows close to body. Stronger tricep movement — can go heavier.",yt:"https://www.youtube.com/results?search_query=close+grip+floor+press+form"},
+    {name:"Overhead band extension",muscles:["triceps"],sets:"Same",tip:"Anchor band behind you, extension overhead. Long head under constant tension. Joint-friendly.",yt:"https://www.youtube.com/results?search_query=overhead+tricep+band+extension+form"},
+    {name:"Tricep kickback",muscles:["triceps"],sets:"Same",tip:"Hinge forward, upper arm parallel to floor, extend arm fully. Squeeze hard at full extension.",yt:"https://www.youtube.com/results?search_query=tricep+kickback+form"}
+  ],
+  "Plank":[
+    {name:"Ab wheel rollout",muscles:["core","shoulders"],sets:"Same sets x 8-10",tip:"Kneel, hands on wheel. Roll forward until extended, pause, pull back. Start with small range.",yt:"https://www.youtube.com/results?search_query=ab+wheel+rollout+form"},
+    {name:"Hollow body hold",muscles:["core"],sets:"Same sets x 30 sec",tip:"On back, arms overhead, legs raised. Press lower back flat. Constant core tension.",yt:"https://www.youtube.com/results?search_query=hollow+body+hold+form"},
+    {name:"Bear crawl",muscles:["core","shoulders","quads"],sets:"3 x 20 steps",tip:"On hands and knees, knees hovering 1 inch off floor. Move forward slowly.",yt:"https://www.youtube.com/results?search_query=bear+crawl+form+exercise"}
+  ],
+  "Dead bug":[
+    {name:"Bird dog",muscles:["core","glutes","back"],sets:"Same",tip:"On hands and knees, extend opposite arm and leg. Keep back flat, hips level.",yt:"https://www.youtube.com/results?search_query=bird+dog+exercise+form"},
+    {name:"Pallof press band",muscles:["core","obliques"],sets:"Same",tip:"Anchor band at chest height, press out and hold. Best anti-rotation core exercise.",yt:"https://www.youtube.com/results?search_query=pallof+press+form"},
+    {name:"Leg raise",muscles:["core","hip flexors"],sets:"Same",tip:"On back, legs straight, raise to 90 degrees and lower slowly. Keep lower back pressed down.",yt:"https://www.youtube.com/results?search_query=lying+leg+raise+form"}
+  ],
+  "Russian twist":[
+    {name:"Bicycle crunch",muscles:["core","obliques"],sets:"Same",tip:"On back, alternate elbow to opposite knee while extending the other leg. Controlled tempo.",yt:"https://www.youtube.com/results?search_query=bicycle+crunch+form"},
+    {name:"Side plank",muscles:["obliques","core"],sets:"3 x 30 sec each",tip:"On forearm and side of foot. Keep hips raised. Add hip dips for dynamic variation.",yt:"https://www.youtube.com/results?search_query=side+plank+form"},
+    {name:"Woodchop band",muscles:["obliques","core","shoulders"],sets:"Same",tip:"Diagonal pulling motion from high to low. Rotational power and oblique strength.",yt:"https://www.youtube.com/results?search_query=woodchop+exercise+form"}
+  ],
+  "Kettlebell swing":[
+    {name:"Dumbbell swing",muscles:["hamstrings","glutes","back"],sets:"Same",tip:"Same hip hinge mechanics with a dumbbell held vertically.",yt:"https://www.youtube.com/results?search_query=dumbbell+swing+exercise+form"},
+    {name:"Broad jump",muscles:["quads","glutes","hamstrings"],sets:"3 x 8",tip:"Explosive jump forward for distance. Land soft, absorb through hips and knees.",yt:"https://www.youtube.com/results?search_query=broad+jump+form"},
+    {name:"Box jump",muscles:["quads","glutes","calves"],sets:"3 x 10",tip:"Jump onto sturdy surface. Land with knees bent. Step down carefully.",yt:"https://www.youtube.com/results?search_query=box+jump+form+tutorial"}
+  ],
+  "Clean and press":[
+    {name:"Dumbbell clean and press",muscles:["shoulders","triceps","back","quads"],sets:"Same",tip:"Same movement pattern with dumbbells. Clean to shoulders, press overhead.",yt:"https://www.youtube.com/results?search_query=dumbbell+clean+and+press+form"},
+    {name:"Push press",muscles:["shoulders","triceps","quads"],sets:"Same",tip:"Slight leg dip, then drive hips and press overhead. Uses more weight than strict press.",yt:"https://www.youtube.com/results?search_query=push+press+form+tutorial"},
+    {name:"Thruster",muscles:["shoulders","quads","triceps","glutes"],sets:"Same",tip:"Front rack squat into overhead press in one explosive movement.",yt:"https://www.youtube.com/results?search_query=thruster+exercise+form"}
+  ],
+  "Kettlebell deadlift":[
+    {name:"Dumbbell deadlift",muscles:["hamstrings","glutes","back"],sets:"Same",tip:"Same movement. Can go heavier with dumbbells. Focus on hinging at hips.",yt:"https://www.youtube.com/results?search_query=dumbbell+deadlift+form"},
+    {name:"Single-leg deadlift",muscles:["hamstrings","glutes","core"],sets:"Same",tip:"Balance on one leg, hinge forward. Requires significant core stability.",yt:"https://www.youtube.com/results?search_query=single+leg+deadlift+dumbbell+form"},
+    {name:"Sumo deadlift",muscles:["quads","glutes","hamstrings"],sets:"Same",tip:"Wide stance, toes pointed out. More quad and glute involvement. Easier on lower back.",yt:"https://www.youtube.com/results?search_query=sumo+deadlift+form+tutorial"}
+  ],
+  "Farmer carry":[
+    {name:"Suitcase carry single arm",muscles:["core","forearms","traps"],sets:"Same sets x 40 steps each",tip:"Single arm forces anti-lateral flexion core work. Far more challenging than two-arm.",yt:"https://www.youtube.com/results?search_query=suitcase+carry+exercise+form"},
+    {name:"Overhead carry",muscles:["shoulders","core","traps"],sets:"3 x 30 steps",tip:"Arms locked out overhead while walking. Extreme shoulder stability and core demand.",yt:"https://www.youtube.com/results?search_query=overhead+carry+exercise+form"},
+    {name:"Rack carry",muscles:["core","shoulders"],sets:"Same",tip:"Kettlebell in rack position at shoulder. Challenges core to resist lateral flexion and rotation.",yt:"https://www.youtube.com/results?search_query=rack+carry+kettlebell+form"}
+  ],
+  "Renegade row":[
+    {name:"Push-up T-rotation",muscles:["chest","core","shoulders"],sets:"Same",tip:"Do a push-up, then rotate to side plank with arm raised. Combines push strength with anti-rotation.",yt:"https://www.youtube.com/results?search_query=push+up+t+rotation+form"},
+    {name:"Plank row",muscles:["back","core"],sets:"Same",tip:"Same as renegade row but without the push-up. Easier to maintain form.",yt:"https://www.youtube.com/results?search_query=plank+row+form+exercise"},
+    {name:"Dumbbell renegade row",muscles:["back","core","shoulders"],sets:"Same",tip:"Same movement with dumbbells — potentially more stable handle depending on preference.",yt:"https://www.youtube.com/results?search_query=dumbbell+renegade+row+form"}
+  ]
+};
+
+const APPS_SCRIPT=`function doPost(e){
+  var data=JSON.parse(e.postData.contents);
+  return doPostData(data);
+}
+function doPostData(data){
+  var ss=SpreadsheetApp.openById(getOrCreateSheet());
+  if(data.type==='workout'){
+    var ws=ss.getSheetByName('Workouts')||ss.insertSheet('Workouts');
+    if(ws.getLastRow()===0)ws.appendRow(['Date','Day','Phase','Exercise','Set 1','Set 2','Set 3','Set 4','Done']);
+    data.exercises.forEach(function(ex){ws.appendRow([data.date,data.day,data.phase||'',ex.name,ex.s0||'',ex.s1||'',ex.s2||'',ex.s3||'',ex.done?'Yes':'']);});
+  }
+  if(data.type==='progress'){
+    var ps=ss.getSheetByName('Progress')||ss.insertSheet('Progress');
+    if(ps.getLastRow()===0)ps.appendRow(['Date','Weight (lbs)','Chest (in)','Waist (in)','Arms (in)','Shoulders (in)','Notes']);
+    ps.appendRow([data.date,data.weight||'',data.chest||'',data.waist||'',data.arms||'',data.shoulders||'',data.notes||'']);
+  }
+  if(data.type==='nutrition'){
+    var ns=ss.getSheetByName('Nutrition')||ss.insertSheet('Nutrition');
+    if(ns.getLastRow()===0)ns.appendRow(['Date','Calories','Cal Target','Protein','Pro Target','Carbs','Carb Target','Fat','Fat Target','Meals']);
+    ns.appendRow([data.date,data.cal,data.calTarget,data.pro,data.proTarget,data.carb,data.carbTarget,data.fat,data.fatTarget,data.meals||'']);
+  }
+  if(data.type==='history'){
+    var hs=ss.getSheetByName('Daily History')||ss.insertSheet('Daily History');
+    if(hs.getLastRow()===0)hs.appendRow(['Date','Phase','Goal','Cal %','Protein %','Carbs %','Fat %','Workout %','Notes']);
+    hs.appendRow([data.date,data.phase||'',data.goal||'',data.calPct,data.proPct,data.carbPct,data.fatPct,data.workoutPct,data.notes||'']);
+  }
+  if(data.type==='shopping'){
+    var shs=ss.getSheetByName('Shopping Lists')||ss.insertSheet('Shopping Lists');
+    if(shs.getLastRow()===0)shs.appendRow(['Date Generated','Days Included','Item','Quantity','Section']);
+    (data.items||[]).forEach(function(item){shs.appendRow([data.date,data.days||'',item.name,item.qty,item.section||'']);});
+  }
+  if(data.type==='recipe'){
+    var rs=ss.getSheetByName('Recipes')||ss.insertSheet('Recipes');
+    if(rs.getLastRow()===0)rs.appendRow(['Date Saved','Meal Name','Calories','Protein','Carbs','Fat','Ingredients','Instructions']);
+    rs.appendRow([data.date,data.name,data.cals,data.protein,data.carbs,data.fat,(data.ingredients||[]).join('; '),(data.steps||[]).join(' | ')]);
+  }
+  return ContentService.createTextOutput(JSON.stringify({status:'ok'})).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e){
+  if(e&&e.parameter&&e.parameter.data){
+    var data=JSON.parse(e.parameter.data);
+    return doPostData(data);
+  }
+  return ContentService.createTextOutput(JSON.stringify({status:'ok',message:'Fitness Tracker connected'})).setMimeType(ContentService.MimeType.JSON);
+}
+function getOrCreateSheet(){
+  var files=DriveApp.getFilesByName('Fitness Tracker Data');
+  if(files.hasNext())return files.next().getId();
+  return SpreadsheetApp.create('Fitness Tracker Data').getId();
+}`;
+
+// ── STATE ────────────────────────────────────────────────────────
+let profile={weight:170,age:28,activityFactor:1.55,goal:"surplus",height:"6'2",
+  dislikes:"No seafood, no tofu, no kale, no brussels sprouts.",brands:"",
+  proteins:{},snackCats:{},cuisines:{},startDate:"",cycleWeek:1,
+  equipment:{kettlebells:true},equipmentWeights:{kettlebells:15}};
+let workoutLogs=[],progressLog=[],dailyHistory=[];
+let sheetUrl="",apiKey="";
+let weekMeals=null,allDaySelections={},activeMealDay="";
+let shopIncludedDays=new Set(),shoppingListData=null,checkedShopItems=new Set();
+let currentWeekOffset=0,weightChartInst=null,measureChartInst=null;
+let tokenUsage={sessionIn:0,sessionOut:0,allTimeIn:0,allTimeOut:0,calls:[]};
+let exHistory={},swapLibrary={},swapLibraryRefreshed=0,activeSwaps={};
+let savedRecipes=[],recipeCache={},recipeServings={};
+
+// ── HELPERS ──────────────────────────────────────────────────────
+function escH(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function escQ(s){return String(s).replace(/'/g,"\\'");}
+function todayKey(){return new Date().toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"2-digit"});}
+function todayDayName(){return new Date().toLocaleDateString("en-US",{weekday:"long"});}
+function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500);}
+function getDaySel(day){if(!allDaySelections[day])allDaySelections[day]={meal1:null,meal2:null,snacks:[]};return allDaySelections[day];}
+function getWeekKey(){const now=new Date();const d=now.getDay();const m=new Date(now);m.setDate(now.getDate()-((d===0?7:d)-1));return m.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"2-digit"});}
+function getSwappedEx(dayName,exName){const k=getWeekKey();return activeSwaps[k]&&activeSwaps[k][dayName+"__"+exName]||null;}
+function setSwappedEx(dayName,exName,swapObj){const k=getWeekKey();if(!activeSwaps[k])activeSwaps[k]={};if(swapObj)activeSwaps[k][dayName+"__"+exName]=swapObj;else delete activeSwaps[k][dayName+"__"+exName];}
+
+// ── LOCAL STORAGE ────────────────────────────────────────────────
+function loadLocal(){
+  try{
+    const p=localStorage.getItem("ft_profile");if(p)profile=Object.assign(profile,JSON.parse(p));
+    const w=localStorage.getItem("ft_workouts");if(w)workoutLogs=JSON.parse(w);
+    const pr=localStorage.getItem("ft_progress");if(pr)progressLog=JSON.parse(pr);
+    const dh=localStorage.getItem("ft_history");if(dh)dailyHistory=JSON.parse(dh);
+    const u=localStorage.getItem("ft_sheeturl");if(u)sheetUrl=u;
+    const a=localStorage.getItem("ft_apikey");if(a)apiKey=a;
+    const wm=localStorage.getItem("ft_weekmeals");if(wm)weekMeals=JSON.parse(wm);
+    const ds=localStorage.getItem("ft_dayselections");if(ds)allDaySelections=JSON.parse(ds);
+    const tu=localStorage.getItem("ft_tokens");if(tu)tokenUsage=Object.assign(tokenUsage,JSON.parse(tu));
+    const eh=localStorage.getItem("ft_exhistory");if(eh)exHistory=JSON.parse(eh);
+    const sl=localStorage.getItem("ft_swaplibrary");if(sl)swapLibrary=JSON.parse(sl);
+    const sr=localStorage.getItem("ft_swaplibrefreshed");if(sr)swapLibraryRefreshed=parseInt(sr)||0;
+    const as=localStorage.getItem("ft_activeswaps");if(as)activeSwaps=JSON.parse(as);
+    const rec=localStorage.getItem("ft_recipes");if(rec)savedRecipes=JSON.parse(rec);
+    const rc=localStorage.getItem("ft_recipecache");if(rc)recipeCache=JSON.parse(rc);
+    tokenUsage.sessionIn=0;tokenUsage.sessionOut=0;
+    const cutoff=new Date();cutoff.setDate(cutoff.getDate()-90);
+    dailyHistory=dailyHistory.filter(h=>{try{return new Date(h.date)>=cutoff;}catch(e){return true;}}).slice(0,90);
+    workoutLogs=workoutLogs.slice(0,50);savedRecipes=savedRecipes.slice(0,100);
+    Object.entries(BASELINE_SWAPS).forEach(([ex,alts])=>{if(!swapLibrary[ex]||swapLibrary[ex].length<alts.length)swapLibrary[ex]=alts;});
+  }catch(e){console.warn("loadLocal",e);}
+}
+function saveLocal(){
+  try{
+    localStorage.setItem("ft_profile",JSON.stringify(profile));
+    localStorage.setItem("ft_workouts",JSON.stringify(workoutLogs));
+    localStorage.setItem("ft_progress",JSON.stringify(progressLog));
+    localStorage.setItem("ft_history",JSON.stringify(dailyHistory));
+    localStorage.setItem("ft_sheeturl",sheetUrl);localStorage.setItem("ft_apikey",apiKey);
+    if(weekMeals)localStorage.setItem("ft_weekmeals",JSON.stringify(weekMeals));
+    localStorage.setItem("ft_dayselections",JSON.stringify(allDaySelections));
+    localStorage.setItem("ft_tokens",JSON.stringify(tokenUsage));
+    localStorage.setItem("ft_exhistory",JSON.stringify(exHistory));
+    localStorage.setItem("ft_swaplibrary",JSON.stringify(swapLibrary));
+    localStorage.setItem("ft_swaplibrefreshed",String(swapLibraryRefreshed));
+    localStorage.setItem("ft_activeswaps",JSON.stringify(activeSwaps));
+    localStorage.setItem("ft_recipes",JSON.stringify(savedRecipes));
+    localStorage.setItem("ft_recipecache",JSON.stringify(recipeCache));
+  }catch(e){console.warn("saveLocal",e);}
+}
+
+async function syncToSheets(payload){
+  if(!sheetUrl)return false;
+  try{
+    setSyncStatus("pending","Syncing...");
+    // Use GET with encoded payload — avoids CORS preflight and redirect issues
+    // Google Apps Script handles this reliably from browsers
+    const url=sheetUrl+"?data="+encodeURIComponent(JSON.stringify(payload));
+    const r=await fetch(url,{method:"GET",redirect:"follow"});
+    const text=await r.text();
+    let d;
+    try{d=JSON.parse(text);}catch(pe){
+      console.error("Sheets parse error:",text);
+      setSyncStatus("err","Sync error — check Apps Script deployment");
+      return false;
+    }
+    if(d.status==="ok"){setSyncStatus("ok","Synced · "+new Date().toLocaleTimeString());return true;}
+    console.error("Sheets error response:",d);
+    setSyncStatus("err","Sync failed — "+(d.message||"check Apps Script logs"));
+  }catch(e){
+    console.error("Sync fetch error:",e);
+    setSyncStatus("err","Sync failed — "+e.message);
+  }
+  return false;
+}
+function setSyncStatus(state,msg){
+  const dot=document.getElementById("sync-dot");
+  dot.className="sync-dot"+(state==="ok"?" ok":state==="err"?" err":state==="pending"?" pending":"");
+  document.getElementById("sync-msg").textContent=msg;
+}
+function getEquipmentString(){
+  const active=Object.entries(profile.equipment||{}).filter(([k,v])=>v);
+  if(!active.length)return"15lb kettlebells";
+  return active.map(([k])=>{const opt=EQUIPMENT_OPTIONS.find(o=>o.id===k);const w=(profile.equipmentWeights||{})[k];return(opt?opt.label:k)+(w?" (up to "+w+"lbs)":"");}).join(", ");
+}
+
+// ── PHASE & WORKOUT ──────────────────────────────────────────────
+function getCurrentPhase(){
+  const goal=profile.goal||"surplus";
+  const config=PHASE_CONFIG[goal]||PHASE_CONFIG.surplus;
+  let weekNum=parseInt(profile.cycleWeek)||1;
+  if(profile.startDate){const days=Math.floor((new Date()-new Date(profile.startDate))/(1000*60*60*24));weekNum=((Math.floor(days/7)%4)+1);if(weekNum<1)weekNum=1;}
+  weekNum=Math.max(1,Math.min(4,weekNum));
+  const phase=config.phases[weekNum-1];
+  const totalDays=profile.startDate?Math.floor((new Date()-new Date(profile.startDate))/(1000*60*60*24))+1:1;
+  return{...phase,goal,config,weekNum,totalDays};
+}
+function getWorkoutsForPhase(){
+  const phase=getCurrentPhase();const isDeload=phase.week===4;
+  return WORKOUT_BASE.map(day=>{
+    if(day.badge==="rest")return day;
+    const exercises=day.exercises.map((ex,i)=>{
+      const isMain=i<2;
+      const sets=isDeload?phase.sets.main:(isMain?phase.sets.main:phase.sets.acc);
+      const reps=isDeload?phase.reps.main:(isMain?phase.reps.main:phase.reps.acc);
+      const sw=getSwappedEx(day.day,ex.name);
+      return sw?{...ex,sets,reps,swappedWith:sw}:{...ex,sets,reps};
+    });
+    return{...day,exercises,badge:isDeload?"deload":day.badge};
+  });
+}
+function renderPhaseBanner(){
+  const phase=getCurrentPhase();
+  const bc=phase.week===4?"ph-deload":phase.goal==="surplus"?"ph-build":phase.goal==="cut"?"ph-cut":"ph-maintain";
+  const gl={surplus:"Build muscle",cut:"Lose fat",maintain:"Maintain"};
+  document.getElementById("phase-badge").className="phase-badge "+bc;
+  document.getElementById("phase-badge").textContent="Week "+phase.weekNum+" \u2014 "+phase.label;
+  document.getElementById("phase-desc").textContent=phase.desc;
+  document.getElementById("phase-right").textContent="Goal: "+gl[phase.goal]+" \xb7 Day "+phase.totalDays+" of program";
+}
+function renderCycleWeeks(){
+  const phase=getCurrentPhase();const config=PHASE_CONFIG[phase.goal]||PHASE_CONFIG.surplus;
+  document.getElementById("cycle-weeks").innerHTML=config.phases.map((p,i)=>{
+    const wn=i+1,isDone=wn<phase.weekNum,isActive=wn===phase.weekNum;
+    return`<div class="cycle-week${isActive?" active":isDone?" done":""}"><div class="cw-num">WEEK ${wn}</div><div class="cw-label">${p.label}</div><div style="font-size:10px;color:#888;margin-top:1px">${p.sets.main} sets \xb7 ${p.reps.main}</div></div>`;
+  }).join("");
+  document.getElementById("cycle-title").textContent="4-week program \u2014 "+phase.label;
+  document.getElementById("cycle-sub").textContent=phase.desc;
+}
+function getLastPerf(name){const h=exHistory[name];if(!h||!h.length)return null;const last=h[0];const s=last.sets.filter(Boolean).join(" | ");return s?last.date+" \xb7 "+s:null;}
+
+function renderWorkouts(){
+  const workouts=getWorkoutsForPhase();const phase=getCurrentPhase();
+  const grid=document.getElementById("workout-grid");grid.innerHTML="";let tips="";
+  workouts.forEach(w=>{
+    const totalSets=w.exercises.reduce((a,e)=>a+(e.sets>1?e.sets:0),0);
+    const card=document.createElement("div");card.className="day-card";
+    const ytFb=(name)=>`https://www.youtube.com/results?search_query=${encodeURIComponent(name+' exercise form tutorial')}`;
+    const exHTML=w.exercises.map((e,i)=>{
+      const sw=e.swappedWith;
+      const nameHTML=sw
+        ?`<a href="${sw.yt||ytFb(sw.name)}" target="_blank">${escH(sw.name)}</a><span class="swapped-badge">swapped</span>`
+        :(e.yt
+          ?`<a href="${e.yt}" target="_blank">${escH(e.name)}</a> <a href="${ytFb(e.name)}" target="_blank" style="font-size:10px;color:#aaa;margin-left:3px" title="Search YouTube if link is broken">alt</a>`
+          :escH(e.name));
+      const setsLine=sw?(sw.sets==="Same"?e.sets+" sets · "+e.reps:sw.sets):`${e.sets>1?e.sets+" sets · ":""}${e.reps} reps`;
+      const hist=getLastPerf(sw?sw.name:e.name);
+      const progHTML=hist?`<div class="ex-prog">Last: ${hist}</div>`:"";
+      // Use data attributes to avoid quote-escaping issues in innerHTML
+      const swapBtn=w.badge!=="rest"
+        ?`<button class="swap-btn" data-day="${escH(w.day)}" data-ex="${escH(e.name)}" data-rid="sr_${w.day.slice(0,3)}_${i}"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 3h7M6 1l2 2-2 2M11 9H4M6 11L4 9l2-2"/></svg>​Swap</button>`
+        :"";
+      return`<div class="ex-item"><div class="ex-row"><div class="ex-left"><div class="ex-name">${nameHTML}</div><div class="ex-sets">${setsLine}</div>${progHTML}</div>${swapBtn}</div><div id="sr_${w.day.slice(0,3)}_${i}"></div></div>`;
+    }).join("");
+    const bl=w.badge==="upper"?"upper":w.badge==="lower"?"legs":w.badge==="full"?"full body":w.badge==="deload"?"deload":"rest";
+    card.innerHTML=`<h3>${w.day} <span class="badge b-${w.badge}">${bl}</span></h3><div class="day-focus">${w.label}${totalSets>0?" · "+totalSets+" total sets":""}</div>${exHTML}`;
+    // Wire up swap buttons via event delegation after innerHTML is set
+    card.querySelectorAll('.swap-btn').forEach(btn=>{
+      btn.addEventListener('click',function(){
+        handleSwap(this.dataset.day,this.dataset.ex,this.dataset.rid,this);
+      });
+    });
+    grid.appendChild(card);
+    w.exercises.forEach(e=>{const ex=e.swappedWith||e;if(ex.tip)tips+=`<strong>${escH(ex.name)}:</strong> ${escH(ex.tip)}<br>`;});
+  });
+  document.getElementById("form-tips").innerHTML=tips;
+  const tc=PHASE_CONFIG[phase.goal]||PHASE_CONFIG.surplus;
+  document.getElementById("workout-tip").textContent=tc.tip+(phase.week===4?" Deload week \u2014 reduce weight 40-50%, focus on movement quality.":"");
+  const libSize=Object.keys(swapLibrary).length;
+  const lr=swapLibraryRefreshed?new Date(swapLibraryRefreshed).toLocaleDateString():"never";
+  document.getElementById("library-status").textContent=libSize+" exercises in library \xb7 refreshed "+lr;
+}
+
+// ── SWAP SYSTEM ──────────────────────────────────────────────────
+function handleSwap(dayName,exName,resultId,btn){
+  const workouts=getWorkoutsForPhase();
+  const day=workouts.find(w=>w.day===dayName);
+  const ex=day&&day.exercises.find(e=>e.name===exName);
+  if(!ex)return;
+  const resultDiv=document.getElementById(resultId);if(!resultDiv)return;
+  const currentSwap=getSwappedEx(dayName,exName);
+  const currentName=currentSwap?currentSwap.name:exName;
+  let candidates=(swapLibrary[exName]||[]).filter(s=>s.name!==currentName);
+  const phase=getCurrentPhase();
+  const goalCands=candidates.filter(s=>!s.goal||s.goal===phase.goal);
+  if(goalCands.length>0)candidates=goalCands;
+  if(!candidates.length){callSwapAPI(dayName,exName,ex,resultId,btn,currentName);return;}
+  const pick=candidates[Math.floor(Math.random()*candidates.length)];
+  showSwapResult(dayName,exName,ex,pick,resultId,btn);
+}
+
+function showSwapResult(dayName,exName,ex,swap,resultId,btn){
+  const setsLine=swap.sets==="Same"?ex.sets+" sets · "+ex.reps:swap.sets;
+  const div=document.getElementById(resultId);
+  if(!div)return;
+  div.innerHTML=`<div class="swap-result">
+    <div class="swap-result-header"><span class="swap-result-label">Replacement</span><span class="swap-result-muscles">targets: ${escH((swap.muscles||[]).join(", "))}</span></div>
+    <div class="swap-result-name"><a href="${escH(swap.yt||'#')}" target="_blank">${escH(swap.name)}</a></div>
+    <div class="swap-result-sets">${escH(setsLine)}</div>
+    <div class="swap-result-tip">${escH(swap.tip||"")}</div>
+    <div class="swap-actions">
+      <button class="btn-accept">Accept</button>
+      <button class="btn-try-another" data-day="${escH(dayName)}" data-ex="${escH(exName)}" data-rid="${escH(resultId)}">Try another</button>
+      <button class="btn-cancel">Cancel</button>
+    </div>
+  </div>`;
+  // Wire buttons via JS — no inline onclick, no quote escaping issues
+  div.querySelector('.btn-accept').addEventListener('click',()=>{
+    acceptSwap(dayName,exName,swap);
+  });
+  div.querySelector('.btn-try-another').addEventListener('click',function(){
+    handleSwap(this.dataset.day,this.dataset.ex,this.dataset.rid,this);
+  });
+  div.querySelector('.btn-cancel').addEventListener('click',()=>{
+    div.innerHTML='';
+  });
+}
+
+function acceptSwap(dayName,exName,swap){
+  // swap is now passed as an object directly, not a string
+  if(typeof swap==="string")swap=JSON.parse(swap);
+  const workouts=getWorkoutsForPhase();
+  const day=workouts.find(w=>w.day===dayName);
+  const ex=day&&day.exercises.find(e=>e.name===exName);
+  const resolved={...swap,sets:swap.sets==="Same"?ex?ex.sets:swap.sets:swap.sets,reps:swap.reps||(ex?ex.reps:"")};
+  setSwappedEx(dayName,exName,resolved);
+  saveLocal();renderWorkouts();renderLogTab();showToast("Exercise swapped for this week");
+}
+
+async function callSwapAPI(dayName,exName,ex,resultId,btn,excludeName){
+  if(!apiKey){showToast("Add API key in Settings first");return;}
+  btn.disabled=true;
+  btn.innerHTML='<div class="spinner-sm" style="width:12px;height:12px;border:1.5px solid #e0e0d8;border-top-color:#888;border-radius:50%;animation:spin .7s linear infinite;display:inline-block"></div>Finding...';
+  document.getElementById(resultId).innerHTML=`<div class="swap-loading"><div class="spinner"></div><span>Finding alternative for ${escH(exName)}...</span></div>`;
+  const phase=getCurrentPhase();
+  const prompt=`Suggest ONE exercise swap for "${exName}". Target muscles: ${(ex.muscles||[]).join(", ")}. Goal: ${phase.goal} (${phase.label}). Equipment: ${getEquipmentString()}. Exclude: ${excludeName}.
+Return ONLY JSON: {"name":"","muscles":[],"sets":"Same","reps":"","tip":"1 sentence cue","yt":"https://www.youtube.com/results?search_query=EXERCISE_NAME+form+tutorial"}`;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:300,messages:[{role:"user",content:prompt}]})});
+    const data=await resp.json();if(!resp.ok)throw new Error(data.error?.message||"API error");
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Exercise swap");
+    const swap=JSON.parse((data.content?.[0]?.text||"{}").replace(/```json|```/g,"").trim());
+    if(!swapLibrary[exName])swapLibrary[exName]=[];
+    if(!swapLibrary[exName].find(s=>s.name===swap.name)){swapLibrary[exName].push({...swap,goal:phase.goal});saveLocal();}
+    document.getElementById(resultId).innerHTML="";
+    showSwapResult(dayName,exName,ex,swap,resultId,btn);
+  }catch(err){document.getElementById(resultId).innerHTML="";showToast("Swap error: "+err.message);}
+  finally{btn.disabled=false;btn.innerHTML='<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 3h7M6 1l2 2-2 2M11 9H4M6 11L4 9l2-2"/></svg>Swap';}
+}
+
+async function refreshSwapLibraryIfNeeded(){
+  if(!apiKey)return;
+  const sevenDays=7*24*60*60*1000;
+  if(Date.now()-swapLibraryRefreshed<sevenDays)return;
+  const phase=getCurrentPhase();
+  const exNames=WORKOUT_BASE.flatMap(d=>d.exercises.filter(e=>e.muscles&&e.muscles.length).map(e=>e.name));
+  const prompt=`Generate exercise swap alternatives for a fitness tracker.
+Goal: ${phase.goal} (${phase.label}). Equipment: ${getEquipmentString()}.
+For each exercise, give 2 alternatives that target the same muscles, appropriate for this goal and equipment.
+Return ONLY JSON: {"swaps":{"EXERCISE_NAME":[{"name":"","muscles":[],"sets":"Same","reps":"","tip":"1 sentence","yt":"https://www.youtube.com/results?search_query=NAME+form","goal":"${phase.goal}"},...],...}}
+Exercises: ${exNames.join(", ")}`;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:3000,messages:[{role:"user",content:prompt}]})});
+    const data=await resp.json();if(!resp.ok)return;
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Swap library refresh");
+    const parsed=JSON.parse((data.content?.[0]?.text||"{}").replace(/```json|```/g,"").trim());
+    Object.entries(parsed.swaps||{}).forEach(([exName,alts])=>{
+      if(!swapLibrary[exName])swapLibrary[exName]=[];
+      alts.forEach(alt=>{if(!swapLibrary[exName].find(s=>s.name===alt.name))swapLibrary[exName].push(alt);});
+      swapLibrary[exName]=swapLibrary[exName].slice(0,12);
+    });
+    swapLibraryRefreshed=Date.now();saveLocal();
+    document.getElementById("library-status").textContent=Object.keys(swapLibrary).length+" exercises in library \xb7 refreshed today";
+    showToast("Swap library updated for your goal");
+  }catch(e){console.warn("Swap refresh failed",e);}
+}
+
+// ── MACROS & SETTINGS CHIPS ──────────────────────────────────────
+function calcMacros(){
+  const w=profile.weight,age=profile.age,af=parseFloat(profile.activityFactor)||1.55;
+  const bmr=Math.round(66+13.7*w*0.453592+5*188-6.8*age);
+  const tdee=Math.round(bmr*af);
+  const cals=profile.goal==="surplus"?tdee+300:profile.goal==="cut"?tdee-400:tdee;
+  const protein=Math.round(w*(profile.goal==="cut"?1.1:1));
+  const fat=Math.round(cals*0.25/9);
+  const carbs=Math.round((cals-protein*4-fat*9)/4);
+  const water=Math.round(w*0.67);
+  return{cals,protein,carbs,fat,water,tdee,bmr};
+}
+function renderMacros(){
+  const m=calcMacros();const phase=getCurrentPhase();
+  const gl={surplus:"Build muscle",cut:"Lose fat",maintain:"Maintain"};
+  document.getElementById("m-cal").textContent=m.cals.toLocaleString();
+  document.getElementById("m-pro").textContent=m.protein;
+  document.getElementById("m-carb").textContent=m.carbs;
+  document.getElementById("m-fat").textContent=m.fat;
+  document.getElementById("m-water").textContent=m.water;
+  document.getElementById("hdr-sub").innerHTML=profile.height+" \xb7 "+profile.weight+" lbs \xb7 "+gl[phase.goal]+" \xb7 Week "+phase.weekNum+" \u2014 "+phase.label;
+  document.getElementById("dt-cal").textContent=" / "+m.cals.toLocaleString();
+  document.getElementById("dt-pro").textContent=" / "+m.protein+"g";
+  document.getElementById("dt-carb").textContent=" / "+m.carbs+"g";
+  document.getElementById("dt-fat").textContent=" / "+m.fat+"g";
+  const gn={surplus:"During a surplus, prioritize carbohydrates around your training window. Don't shy away from dietary fat — it supports testosterone production. If you miss your calorie target, hit protein first, then carbs, then fat.",cut:"While cutting, protein becomes even more critical — hit it every single day. Keep carbs on training days, reduce slightly on rest days. Don't go too low on fat.",maintain:"At maintenance, front-load carbs around workouts and keep protein distributed evenly. Excellent for recomposition — gradual muscle gain and fat loss simultaneously."};
+  document.getElementById("nutrition-explain").innerHTML=`<strong>BMR:</strong> ~${m.bmr.toLocaleString()} cal<br><strong>TDEE:</strong> ~${m.tdee.toLocaleString()} cal<br><strong>Target:</strong> ${m.cals.toLocaleString()} cal (${profile.goal==="surplus"?"300 cal surplus":profile.goal==="cut"?"400 cal deficit":"maintenance"})<br><br><strong>Protein: ${m.protein}g</strong> \u2014 ${profile.goal==="cut"?"1.1g/lb during cut":"1g per lb bodyweight"}<br><strong>Carbs: ${m.carbs}g</strong> \u2014 primary training fuel<br><strong>Fats: ${m.fat}g</strong> \u2014 testosterone and hormone health<br><strong>Water: ${m.water} fl oz (~${Math.round(m.water/8)} cups)</strong>`;
+  document.getElementById("goal-nutrition-detail").innerHTML=gn[profile.goal]||gn.surplus;
+  const pt={surplus:"Aim for 0.5-1 lb weight gain per week. Faster = too much fat gain. Growing arm and chest measurements with gradual weight increase = working.",cut:"Aim for 0.5-1 lb weight loss per week. Strength may drop slightly \u2014 normal in a deficit. If measurements stay stable while weight drops, you're preserving muscle well.",maintain:"Weight should stay stable (\xb12 lbs week to week). Measurements can slowly improve as you recomp."};
+  document.getElementById("progress-goal-tip").innerHTML=`<div class="card-title">What to expect \u2014 ${gl[phase.goal]}</div><div style="font-size:14px;color:#444;line-height:1.7">${pt[profile.goal]}</div>`;
+}
+
+function renderEquipmentChips(){
+  const c=document.getElementById("equipment-chips");c.innerHTML="";
+  EQUIPMENT_OPTIONS.forEach(opt=>{
+    const isOn=(profile.equipment||{})[opt.id]||false;
+    const w=(profile.equipmentWeights||{})[opt.id]||"";
+    const chip=document.createElement("div");
+    chip.className="equip-chip"+(isOn?" on":"");chip.style.minWidth="160px";
+    chip.innerHTML=`<div class="equip-chip-row"><div class="equip-check${isOn?" on":""}"></div><span>${escH(opt.label)}</span></div>`+
+      (opt.weighted&&isOn?`<div class="equip-weight"><label>${escH(opt.wlabel)}:</label><input type="number" value="${w||""}" placeholder="lbs" min="1" max="1000" onclick="event.stopPropagation()" oninput="setEquipWeight('${opt.id}',this.value)"></div>`:"");
+    chip.querySelector('.equip-check').style.cssText=isOn?"background:#185FA5;border-color:#185FA5;border-radius:4px;border:1.5px solid #185FA5;width:14px;height:14px":"background:#fff;border:1.5px solid #ccc;border-radius:4px;width:14px;height:14px";
+    chip.onclick=(e)=>{if(e.target.tagName==="INPUT")return;if(!profile.equipment)profile.equipment={};profile.equipment[opt.id]=!isOn;renderEquipmentChips();};
+    c.appendChild(chip);
+  });
+}
+function setEquipWeight(id,val){if(!profile.equipmentWeights)profile.equipmentWeights={};profile.equipmentWeights[id]=parseFloat(val)||0;}
+function renderProteinChips(){
+  const c=document.getElementById("protein-chips");c.innerHTML="";
+  PROTEIN_OPTIONS.forEach(p=>{
+    const freq=profile.proteins[p]||"off";
+    const chip=document.createElement("div");chip.className="pref-chip"+(freq==="primary"?" primary":freq==="occasional"?" occasional":"");chip.onclick=()=>cycleProtein(p);
+    chip.innerHTML=escH(p)+(freq!=="off"?`<span class="freq-label ${freq==="primary"?"freq-primary":"freq-occasional"}">${freq}</span>`:"");c.appendChild(chip);
+  });
+}
+function cycleProtein(name){const cur=profile.proteins[name]||"off";const next=cur==="off"?"primary":cur==="primary"?"occasional":"off";if(next==="off")delete profile.proteins[name];else profile.proteins[name]=next;renderProteinChips();}
+function renderSnackCatChips(){
+  const c=document.getElementById("snack-cat-chips");c.innerHTML="";
+  SNACK_CATS.forEach(cat=>{const on=profile.snackCats[cat]||false;const chip=document.createElement("div");chip.className="pref-chip"+(on?" on":"");chip.textContent=cat;chip.onclick=()=>{profile.snackCats[cat]=!profile.snackCats[cat];renderSnackCatChips();};c.appendChild(chip);});
+}
+function renderCuisineChips(){
+  const c=document.getElementById("cuisine-chips");c.innerHTML="";
+  CUISINE_OPTIONS.forEach(cui=>{const on=profile.cuisines[cui]!==false;const chip=document.createElement("div");chip.className="pref-chip"+(on?" on":"");chip.textContent=cui;chip.onclick=()=>{profile.cuisines[cui]=!on;renderCuisineChips();};c.appendChild(chip);});
+}
+
+// ── SYSTEM PROMPT ────────────────────────────────────────────────
+function buildSystemPrompt(){
+  const m=calcMacros();const phase=getCurrentPhase();
+  const pp=Object.entries(profile.proteins).filter(([k,v])=>v==="primary").map(([k])=>k);
+  const op=Object.entries(profile.proteins).filter(([k,v])=>v==="occasional").map(([k])=>k);
+  const cu=Object.entries(profile.cuisines).filter(([k,v])=>v!==false).map(([k])=>k);
+  const sc=Object.keys(profile.snackCats).filter(k=>profile.snackCats[k]);
+  return`You are a personal nutrition and fitness assistant. Always return valid JSON only — no markdown, no code fences, no explanation.
+User: 28yo male, 6'2", ${profile.weight}lbs. Goal: ${phase.goal} (${phase.label}, Week ${phase.weekNum}/4).
+Targets: ${m.cals} cal, ${m.protein}g protein, ${m.carbs}g carbs, ${m.fat}g fat.
+Primary proteins: ${pp.length?pp.join(", "):"Beef, Chicken, Pork, Eggs"}. Occasional: ${op.length?op.join(", "):"none"}.
+Cuisines: ${cu.length?cu.join(", "):"Any"}. Snack cats: ${sc.length?sc.join(", "):"Any"}.
+Brands: ${profile.brands||"Chomps, Fairlife, Quest, Chobani, Babybel, RXBar, KIND, string cheese"}.
+Dislikes: ${profile.dislikes||"None"}. Equipment: ${getEquipmentString()}.
+NEVER suggest: rice bowls, tofu, fake meats, kale, brussels sprouts, seafood.`;
+}
+function buildMealHistoryCtx(){
+  const recent=[];Object.entries(allDaySelections).forEach(([day,sel])=>{if(sel.meal1)recent.push(sel.meal1.name);if(sel.meal2)recent.push(sel.meal2.name);});
+  if(!recent.length)return"";return"\nRecently eaten (avoid repeating): "+[...new Set(recent)].join(", ");
+}
+
+// ── MEAL GENERATION ──────────────────────────────────────────────
+async function generateWeekMeals(force=false){
+  if(!force&&weekMeals&&weekMeals.weekKey===getWeekKey()){renderMealDayView();return;}
+  if(!apiKey){showMealsError("No API key. Add it in Settings.");return;}
+  const phase=getCurrentPhase();
+  const gc={surplus:"Calorie-dense meals. Generous portions. Prioritize carbs around training.",cut:"Protein-forward and filling. Lean but never sacrifice protein.",maintain:"Balanced meals. Good mix of macros."};
+  const up=`Generate a full 7-day meal plan.
+Goal context: ${gc[phase.goal]||gc.surplus}
+Phase: Week ${phase.weekNum} (${phase.label}) \u2014 ${phase.desc}${buildMealHistoryCtx()}
+Rules: NO repeated meal names. Each meal ~half daily cal/protein target. 8-10 snack options per day. Maximize variety. Accurate macros. 1-2 sentence cooking descriptions.
+Return JSON: {"days":[{"day":"Monday","meal1":[{"name":"","desc":"","cals":0,"protein":0,"carbs":0,"fat":0,"prep":""},x3],"meal2":[x3],"snacks":[{"name":"","desc":"","cals":0,"protein":0,"carbs":0,"fat":0},x8-10]},...6 more days]}`;
+  setMealsLoading(true,"Generating this week's meals \u2014 about 15 seconds...");
+  document.getElementById("meals-error").style.display="none";
+  document.getElementById("meals-content").innerHTML="";
+  document.getElementById("refresh-btn").disabled=true;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-5-20251001",max_tokens:8000,system:buildSystemPrompt(),messages:[{role:"user",content:up}]})});
+    const data=await resp.json();if(!resp.ok)throw new Error(data.error?.message||"API error "+resp.status);
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Week meal generation (Sonnet)");
+    const text=data.content?.[0]?.text||"";const clean=text.replace(/```json|```/g,"").trim();
+    let parsed;
+    try{parsed=JSON.parse(clean);}
+    catch(pe){
+      const bds=[...clean.matchAll(/\}\s*\]\s*\}/g)];let rec=null;
+      for(let i=bds.length-1;i>=0;i--){try{const t=JSON.parse(clean.substring(0,bds[i].index+bds[i][0].length)+"}");if(t.days&&t.days.length){rec=t;break;}}catch(e){}}
+      if(!rec)throw new Error("Could not parse meal plan. Please try refreshing.");
+      parsed=rec;showToast(`Generated ${parsed.days.length} of 7 days`);
+    }
+    weekMeals={weekKey:getWeekKey(),days:parsed.days};
+    saveLocal();renderMealDayView();initShopDays();
+  }catch(err){showMealsError("Error: "+err.message);}
+  finally{setMealsLoading(false);document.getElementById("refresh-btn").disabled=false;}
+}
+function setMealsLoading(on,msg=""){document.getElementById("meals-loading").style.display=on?"flex":"none";if(msg)document.getElementById("meals-loading-msg").textContent=msg;}
+function showMealsError(msg){setMealsLoading(false);const el=document.getElementById("meals-error");el.style.display="block";el.textContent=msg;}
+
+function renderMealDayBtns(){
+  document.getElementById("meal-day-btns").innerHTML=FULL_DAYS.map(day=>{
+    const sel=getDaySel(day);const hasSel=sel.meal1||sel.meal2||sel.snacks.length>0;
+    return`<button class="day-btn${day===activeMealDay?" active":""}${hasSel?" has-sel":""}" onclick="switchMealDay('${day}',this)">${day.slice(0,3)}</button>`;
+  }).join("");
+}
+function switchMealDay(day,btn){activeMealDay=day;document.querySelectorAll("#meal-day-btns .day-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");renderMealDayView();}
+
+function renderMealDayView(){
+  renderMealDayBtns();
+  document.getElementById("meals-sub").textContent="Week of "+(weekMeals?weekMeals.weekKey:"?")+" \xb7 "+new Date().toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  document.getElementById("meals-heading").textContent=activeMealDay+"'s meal plan";
+  if(!weekMeals||!weekMeals.days){document.getElementById("meals-content").innerHTML='<div style="font-size:14px;color:#666;padding:1.5rem 0;text-align:center">No meal plan yet. Click <strong>Refresh week</strong> to generate one.</div>';updateMacroBar();updateTodayLogBox();return;}
+  const dayData=weekMeals.days.find(d=>d.day===activeMealDay);
+  if(!dayData){document.getElementById("meals-content").innerHTML=`<div style="font-size:14px;color:#666;padding:1.5rem 0">${activeMealDay} not in plan. Click Refresh week to regenerate.</div>`;updateMacroBar();updateTodayLogBox();return;}
+  let html=renderMealSlot("Meal 1","meal1",dayData.meal1||[]);
+  html+=renderMealSlot("Meal 2","meal2",dayData.meal2||[]);
+  html+=`<div class="meal-section"><h3>Snacks <span style="font-size:12px;font-weight:400;color:#888">Pick any</span></h3><div class="snack-grid">`;
+  (dayData.snacks||[]).forEach(s=>{
+    const isSel=getDaySel(activeMealDay).snacks.some(x=>x.name===s.name);
+    html+=`<div class="snack-chip${isSel?" sel":""}" onclick="toggleSnack(this,${s.cals},${s.protein},${s.carbs},${s.fat},'${escQ(s.name)}')"><div class="snack-dot"></div>${escH(s.name)}<span class="snack-cal">${s.cals} cal</span></div>`;
+  });
+  html+="</div></div>";
+  document.getElementById("meals-content").innerHTML=html;
+  updateMacroBar();updateTodayLogBox();
+}
+
+function renderMealSlot(title,slot,options){
+  const dayS=getDaySel(activeMealDay);
+  const selIdx=dayS[slot]?options.findIndex(o=>o.name===dayS[slot].name):-1;
+  let html=`<div class="meal-section"><h3>${title} <span style="font-size:12px;font-weight:400;color:#888">Pick one</span></h3><div class="meal-options">`;
+  options.forEach((o,i)=>{
+    const sel=i===selIdx;
+    const pid=`rp_${slot}_${i}_${activeMealDay.slice(0,3)}`;
+    html+=`<div class="meal-opt${sel?" sel":""}" onclick="selectMeal('${slot}',${i})">
+      <div class="mo-check">${sel?'<svg width="10" height="8" viewBox="0 0 10 8" fill="none"><polyline points="1,4 3.5,6.5 9,1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':""}</div>
+      <div class="mo-name">${escH(o.name)}</div>
+      <div class="mo-sub">${o.cals} cal \xb7 ${o.prep||""}</div>
+      <div style="font-size:12px;color:#666;margin-bottom:6px;line-height:1.4">${escH(o.desc||"")}</div>
+      <div class="mpills"><span class="mpill mp">${o.protein}g protein</span><span class="mpill mc">${o.carbs}g carbs</span><span class="mpill mf">${o.fat}g fat</span></div>
+      <div class="meal-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-sm" onclick="toggleRecipePanel('${escQ(o.name)}','${pid}',${o.cals},${o.protein},${o.carbs},${o.fat})" style="font-size:11px;padding:3px 10px">View recipe</button>
+        <a href="https://www.allrecipes.com/search?q=${encodeURIComponent(o.name)}" target="_blank" class="btn btn-sm" style="font-size:11px;padding:3px 10px">Search online</a>
+      </div>
+    </div><div id="${pid}" style="display:none;grid-column:1/-1"></div>`;
+  });
+  return html+"</div></div>";
+}
+
+function selectMeal(slot,idx){
+  if(!weekMeals)return;
+  const dayData=weekMeals.days.find(d=>d.day===activeMealDay);
+  const option=(dayData?.[slot]||[])[idx];if(!option)return;
+  const ds=getDaySel(activeMealDay);
+  if(ds[slot]&&ds[slot].name===option.name)ds[slot]=null;else ds[slot]=option;
+  saveLocal();renderMealDayView();
+}
+function toggleSnack(el,cals,protein,carbs,fat,name){
+  const ds=getDaySel(activeMealDay);const idx=ds.snacks.findIndex(s=>s.name===name);
+  if(idx>=0){ds.snacks.splice(idx,1);el.classList.remove("sel");}else{ds.snacks.push({name,cals,protein,carbs,fat});el.classList.add("sel");}
+  saveLocal();updateMacroBar();updateTodayLogBox();renderMealDayBtns();
+}
+function updateMacroBar(){
+  const m=calcMacros();const ds=getDaySel(activeMealDay);
+  let cal=0,pro=0,carb=0,fat=0;
+  if(ds.meal1){cal+=ds.meal1.cals;pro+=ds.meal1.protein;carb+=ds.meal1.carbs;fat+=ds.meal1.fat;}
+  if(ds.meal2){cal+=ds.meal2.cals;pro+=ds.meal2.protein;carb+=ds.meal2.carbs;fat+=ds.meal2.fat;}
+  ds.snacks.forEach(s=>{cal+=s.cals;pro+=s.protein;carb+=s.carbs;fat+=s.fat;});
+  document.getElementById("d-cal").textContent=cal.toLocaleString();
+  document.getElementById("d-pro").textContent=pro;document.getElementById("d-carb").textContent=carb;document.getElementById("d-fat").textContent=fat;
+  setBar("bar-cal",cal,m.cals,"pf-cal");setBar("bar-pro",pro,m.protein,"pf-pro");setBar("bar-carb",carb,m.carbs,"pf-carb");setBar("bar-fat",fat,m.fat,"pf-fat");
+}
+function setBar(id,val,max,cls){const el=document.getElementById(id);if(!el)return;const pct=Math.min(100,Math.round(val/max*100));el.style.width=pct+"%";el.className="progress-fill"+(pct>=100?" pf-over":" "+cls);}
+function updateTodayLogBox(){
+  const ds=getDaySel(activeMealDay);const items=[];
+  if(ds.meal1)items.push(ds.meal1);if(ds.meal2)items.push(ds.meal2);ds.snacks.forEach(s=>items.push(s));
+  const box=document.getElementById("today-log-box");
+  if(!items.length){box.style.display="none";return;}
+  box.style.display="block";document.getElementById("log-day-label").textContent=activeMealDay;
+  const m=calcMacros();let tc=0,tp=0;items.forEach(i=>{tc+=i.cals;tp+=i.protein;});
+  const rc=Math.max(0,m.cals-tc),rp=Math.max(0,m.protein-tp);
+  document.getElementById("today-log-items").innerHTML=items.map(i=>`<div class="log-item"><span>${escH(i.name)}</span><span class="li-r">${i.cals} cal \xb7 ${i.protein}p</span></div>`).join("")+
+    `<div class="remaining-row"><span style="color:#555">Remaining</span><span class="${rc===0?"val-over":"val-good"}">${rc===0?"Daily target reached!":rc.toLocaleString()+" cal \xb7 "+rp+"g protein left"}</span></div>`;
+}
+async function logDayNutrition(){
+  const m=calcMacros();const phase=getCurrentPhase();const ds=getDaySel(activeMealDay);
+  let cal=0,pro=0,carb=0,fat=0;const mn=[];
+  if(ds.meal1){cal+=ds.meal1.cals;pro+=ds.meal1.protein;carb+=ds.meal1.carbs;fat+=ds.meal1.fat;mn.push(ds.meal1.name);}
+  if(ds.meal2){cal+=ds.meal2.cals;pro+=ds.meal2.protein;carb+=ds.meal2.carbs;fat+=ds.meal2.fat;mn.push(ds.meal2.name);}
+  ds.snacks.forEach(s=>{cal+=s.cals;pro+=s.protein;carb+=s.carbs;fat+=s.fat;mn.push(s.name);});
+  const calPct=Math.round(cal/m.cals*100),proPct=Math.round(pro/m.protein*100),carbPct=Math.round(carb/m.carbs*100),fatPct=Math.round(fat/m.fat*100);
+  const today=todayKey();const pl="W"+phase.weekNum+" "+phase.label;
+  const ex=dailyHistory.findIndex(h=>h.date===today);
+  const entry={date:today,phase:pl,goal:phase.goal,calPct,proPct,carbPct,fatPct,cal,pro,carb,fat,calTarget:m.cals,proTarget:m.protein,carbTarget:m.carbs,fatTarget:m.fat,workoutPct:ex>=0?dailyHistory[ex].workoutPct:0,notes:mn.join(", ")};
+  if(ex>=0)dailyHistory[ex]=Object.assign(dailyHistory[ex],entry);else dailyHistory.unshift(entry);
+  saveLocal();renderHistory();showToast(activeMealDay+" nutrition logged");
+  await syncToSheets({type:"nutrition",date:today,cal,calTarget:m.cals,pro,proTarget:m.protein,carb,carbTarget:m.carbs,fat,fatTarget:m.fat,meals:mn.join(", ")});
+  await syncToSheets({type:"history",...entry});
+  if(new Date().getDay()===0)runWeeklySummary();
+}
+async function getGapFill(){
+  if(!apiKey){showToast("Add API key in Settings first");return;}
+  const m=calcMacros();const phase=getCurrentPhase();const ds=getDaySel(activeMealDay);
+  let cal=0,pro=0,carb=0;
+  if(ds.meal1){cal+=ds.meal1.cals;pro+=ds.meal1.protein;carb+=ds.meal1.carbs;}
+  if(ds.meal2){cal+=ds.meal2.cals;pro+=ds.meal2.protein;carb+=ds.meal2.carbs;}
+  ds.snacks.forEach(s=>{cal+=s.cals;pro+=s.protein;carb+=s.carbs;});
+  const remCal=m.cals-cal,remPro=m.protein-pro;
+  if(remCal<=50&&remPro<=10){document.getElementById("gap-fill-result").style.display="block";document.getElementById("gap-fill-result").innerHTML='<div class="gap-fill-box"><div class="gf-title">You\'ve hit your targets.</div></div>';return;}
+  const todayW=getWorkoutsForPhase().find(w=>w.day===activeMealDay);
+  const isTraining=todayW&&todayW.badge!=="rest"&&todayW.badge!=="deload";
+  document.getElementById("gap-loading").style.display="flex";document.getElementById("gap-btn").disabled=true;document.getElementById("gap-fill-result").style.display="none";
+  const up=`User needs food to close remaining macros. Be specific, include real brands. 1-2 sentences each.
+Remaining for ${activeMealDay}: ${Math.max(0,remCal)} cal, ${Math.max(0,remPro)}g protein
+${isTraining?"Training day ("+todayW.label+") — prioritize protein and carbs.":"Rest day — lighter options fine, still hit protein."}
+Return ONLY: [{"suggestion":"string","cals":0,"protein":0,"why":"string"}]`;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:500,system:buildSystemPrompt(),messages:[{role:"user",content:up}]})});
+    const data=await resp.json();if(!resp.ok)throw new Error(data.error?.message||"API error");
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Gap fill");
+    const suggestions=JSON.parse((data.content?.[0]?.text||"[]").replace(/```json|```/g,"").trim());
+    const box=document.getElementById("gap-fill-result");box.style.display="block";
+    box.innerHTML=`<div class="gap-fill-box"><div class="gf-title">To close ${activeMealDay}'s goals:</div>${suggestions.map(s=>`<div class="gap-item"><strong>${escH(s.suggestion)}</strong> \u2014 ${s.cals} cal \xb7 ${s.protein}g protein<br><span style="font-size:12px;color:#534AB7">${escH(s.why)}</span></div>`).join("")}</div>`;
+  }catch(err){showToast("Error: "+err.message);}
+  finally{document.getElementById("gap-loading").style.display="none";document.getElementById("gap-btn").disabled=false;}
+}
+
+// ── RECIPE SYSTEM ────────────────────────────────────────────────
+function toggleRecipePanel(mealName,panelId,cals,protein,carbs,fat){
+  const panel=document.getElementById(panelId);if(!panel)return;
+  if(panel.style.display==="block"){panel.style.display="none";return;}
+  panel.style.display="block";
+  if(recipeCache[mealName]){renderRecipePanel(panelId,mealName,recipeCache[mealName],cals,protein,carbs,fat);return;}
+  panel.innerHTML=`<div class="recipe-panel"><div class="generating"><div class="spinner"></div><span>Generating recipe for ${escH(mealName)}...</span></div></div>`;
+  generateRecipe(mealName,panelId,cals,protein,carbs,fat);
+}
+async function generateRecipe(mealName,panelId,cals,protein,carbs,fat){
+  if(!apiKey){document.getElementById(panelId).innerHTML='<div class="recipe-panel" style="color:#791F1F">Add API key in Settings to generate recipes.</div>';return;}
+  const up=`Generate a complete recipe for "${mealName}". Target per serving: ~${cals} cal, ${protein}g protein, ${carbs}g carbs, ${fat}g fat. Dietary restrictions: ${profile.dislikes||"None"}. Use real whole ingredients.
+Return ONLY JSON: {"servings":1,"prepTime":"X min","cookTime":"X min","ingredients":[{"item":"string","qty":"string"}],"steps":["string"],"notes":"string or null"}`;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:1000,system:buildSystemPrompt(),messages:[{role:"user",content:up}]})});
+    const data=await resp.json();if(!resp.ok)throw new Error(data.error?.message||"API error");
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Recipe generation");
+    const recipe=JSON.parse((data.content?.[0]?.text||"{}").replace(/```json|```/g,"").trim());
+    recipeCache[mealName]=recipe;saveLocal();
+    renderRecipePanel(panelId,mealName,recipe,cals,protein,carbs,fat);
+  }catch(err){const p=document.getElementById(panelId);if(p)p.innerHTML=`<div class="recipe-panel" style="color:#791F1F">Error: ${escH(err.message)}</div>`;}
+}
+function renderRecipePanel(panelId,mealName,recipe,cals,protein,carbs,fat){
+  const panel=document.getElementById(panelId);if(!panel)return;
+  if(!recipeServings[mealName])recipeServings[mealName]=recipe.servings||1;
+  const sv=recipeServings[mealName];const mult=sv/(recipe.servings||1);
+  panel.innerHTML=`<div class="recipe-panel">
+    <h4>${escH(mealName)}</h4>
+    <div class="recipe-servings">
+      <button class="servings-btn" onclick="changeServings('${escQ(mealName)}','${panelId}',${cals},${protein},${carbs},${fat},-1)">-</button>
+      <span class="servings-count">${sv}</span>
+      <button class="servings-btn" onclick="changeServings('${escQ(mealName)}','${panelId}',${cals},${protein},${carbs},${fat},1)">+</button>
+      <span style="font-size:13px;color:#666">${sv===1?"1 serving":sv+" servings"} \xb7 ${recipe.prepTime||"?"} prep \xb7 ${recipe.cookTime||"?"} cook</span>
+    </div>
+    <div class="recipe-macros"><span class="mpill mp">${Math.round(protein*mult)}g protein</span><span class="mpill mc">${Math.round(carbs*mult)}g carbs</span><span class="mpill mf">${Math.round(fat*mult)}g fat</span><span style="font-size:12px;color:#666;padding:2px 0">${Math.round(cals*mult)} cal total</span></div>
+    <div class="recipe-section" style="margin-top:.75rem">
+      <div class="recipe-section-title">Ingredients</div>
+      ${(recipe.ingredients||[]).map(ing=>`<div class="recipe-ingredient">\xb7 ${escH(scaleQty(ing.qty,mult))} ${escH(ing.item)}</div>`).join("")}
+    </div>
+    <div class="recipe-section">
+      <div class="recipe-section-title">Instructions</div>
+      ${(recipe.steps||[]).map((s,i)=>`<div class="recipe-step" data-n="${i+1}">${escH(s)}</div>`).join("")}
+    </div>
+    ${recipe.notes?`<div style="font-size:13px;color:#666;font-style:italic;margin-top:.5rem">${escH(recipe.notes)}</div>`:""}
+    <div class="recipe-save-row">
+      <button class="btn btn-sm btn-green" onclick="saveRecipe('${escQ(mealName)}',${cals},${protein},${carbs},${fat})">Save to Recipes</button>
+      <a href="https://www.allrecipes.com/search?q=${encodeURIComponent(mealName)}" target="_blank" class="btn btn-sm">Search online</a>
+    </div>
+  </div>`;
+}
+function changeServings(mealName,panelId,cals,protein,carbs,fat,delta){
+  recipeServings[mealName]=Math.max(1,Math.min(10,(recipeServings[mealName]||1)+delta));
+  renderRecipePanel(panelId,mealName,recipeCache[mealName],cals,protein,carbs,fat);
+}
+function scaleQty(qty,mult){
+  if(mult===1)return qty;
+  const match=String(qty).match(/^([\d.\/]+)\s*(.*)/);
+  if(!match)return qty;
+  try{let num=eval(match[1])||1;num=Math.round(num*mult*10)/10;return num+" "+match[2];}catch(e){return qty;}
+}
+async function saveRecipe(mealName,cals,protein,carbs,fat){
+  if(savedRecipes.length>=100){showToast("Recipe limit reached (100). Delete some recipes first.");return;}
+  if(savedRecipes.find(r=>r.name===mealName)){showToast("Recipe already saved.");return;}
+  const recipe=recipeCache[mealName];if(!recipe){showToast("Generate the recipe first.");return;}
+  const entry={id:Date.now(),name:mealName,cals,protein,carbs,fat,servings:recipe.servings||1,ingredients:recipe.ingredients||[],steps:recipe.steps||[],notes:recipe.notes||"",saved:todayKey(),starred:false};
+  savedRecipes.unshift(entry);saveLocal();renderRecipesTab();showToast("Recipe saved!");
+  await syncToSheets({type:"recipe",date:todayKey(),name:mealName,cals,protein,carbs,fat,ingredients:recipe.ingredients?.map(i=>i.qty+" "+i.item)||[],steps:recipe.steps||[]});
+}
+
+// ── RECIPES TAB ──────────────────────────────────────────────────
+function renderRecipesTab(){
+  const filter=document.getElementById("recipe-filter")?.value||"all";
+  const search=(document.getElementById("recipe-search-input")?.value||"").toLowerCase();
+  let recipes=savedRecipes;
+  if(filter==="starred")recipes=recipes.filter(r=>r.starred);
+  if(search)recipes=recipes.filter(r=>r.name.toLowerCase().includes(search));
+  document.getElementById("recipe-count-label").textContent=savedRecipes.length+" recipe"+(savedRecipes.length!==1?"s":"")+" saved (max 100)";
+  const list=document.getElementById("recipes-list");const empty=document.getElementById("recipes-empty");
+  if(!recipes.length){list.innerHTML="";empty.style.display="block";return;}
+  empty.style.display="none";
+  list.innerHTML=recipes.map(r=>`<div class="recipe-card">
+    <div class="recipe-card-header">
+      <div>
+        <div class="recipe-card-name">${escH(r.name)}</div>
+        <div class="recipe-card-meta">Saved ${r.saved} \xb7 ${r.cals} cal/serving</div>
+        <div class="recipe-card-macros"><span class="mpill mp">${r.protein}g protein</span><span class="mpill mc">${r.carbs}g carbs</span><span class="mpill mf">${r.fat}g fat</span></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap">
+        <button class="star-btn${r.starred?" starred":""}" onclick="toggleRecipeStar(${r.id})">${r.starred?"\u2605 Starred":"\u2606 Star"}</button>
+        <button class="btn btn-sm" onclick="toggleSavedRecipe(${r.id},this)">View</button>
+        <button class="btn btn-sm" onclick="deleteRecipe(${r.id})" style="color:#E24B4A;border-color:#E24B4A">Delete</button>
+      </div>
+    </div>
+    <div id="sr_${r.id}" style="display:none;margin-top:.75rem">
+      <div class="recipe-section">
+        <div class="recipe-section-title">Ingredients (${r.servings||1} serving${r.servings!==1?"s":""})</div>
+        ${(r.ingredients||[]).map(i=>`<div class="recipe-ingredient">\xb7 ${escH(i.qty)} ${escH(i.item)}</div>`).join("")}
+      </div>
+      <div class="recipe-section">
+        <div class="recipe-section-title">Instructions</div>
+        ${(r.steps||[]).map((s,i)=>`<div class="recipe-step" data-n="${i+1}">${escH(s)}</div>`).join("")}
+      </div>
+      ${r.notes?`<div style="font-size:13px;color:#666;font-style:italic;margin-top:.5rem">${escH(r.notes)}</div>`:""}
+      <div style="margin-top:.75rem"><a href="https://www.allrecipes.com/search?q=${encodeURIComponent(r.name)}" target="_blank" class="btn btn-sm">Search online</a></div>
+    </div>
+  </div>`).join("");
+}
+function toggleSavedRecipe(id,btn){const el=document.getElementById("sr_"+id);if(!el)return;const isOpen=el.style.display==="block";el.style.display=isOpen?"none":"block";btn.textContent=isOpen?"View":"Hide";}
+function toggleRecipeStar(id){const r=savedRecipes.find(r=>r.id===id);if(r){r.starred=!r.starred;saveLocal();renderRecipesTab();}}
+function deleteRecipe(id){savedRecipes=savedRecipes.filter(r=>r.id!==id);saveLocal();renderRecipesTab();showToast("Recipe deleted");}
+
+// ── SHOPPING LIST ────────────────────────────────────────────────
+function initShopDays(){shopIncludedDays=new Set(FULL_DAYS);renderShopDayBtns();}
+function renderShopDayBtns(){
+  document.getElementById("shop-day-btns").innerHTML=FULL_DAYS.map(day=>{
+    const sel=getDaySel(day);const hasSel=sel.meal1||sel.meal2||sel.snacks.length>0;const isOn=shopIncludedDays.has(day);
+    return`<button class="day-btn${isOn?" active":""}${hasSel?" has-sel":""}" onclick="toggleShopDay('${day}',this)">${day.slice(0,3)}</button>`;
+  }).join("");updateShopSummary();
+}
+function toggleShopDay(day,btn){if(shopIncludedDays.has(day))shopIncludedDays.delete(day);else shopIncludedDays.add(day);btn.classList.toggle("active");shoppingListData=null;document.getElementById("shop-list-output").innerHTML="";updateShopSummary();}
+function updateShopSummary(){
+  const days=[...shopIncludedDays];if(!days.length){document.getElementById("shop-day-summary").textContent="No days selected.";return;}
+  const tm=days.reduce((a,d)=>{const s=getDaySel(d);return a+(s.meal1?1:0)+(s.meal2?1:0);},0);
+  const ts=days.reduce((a,d)=>a+getDaySel(d).snacks.length,0);
+  const manual=(document.getElementById("manual-additions")?.value||"").trim().split("\n").filter(l=>l.trim()).length;
+  document.getElementById("shop-day-summary").textContent=`${days.length} days \xb7 ${tm} meals \xb7 ${ts} snacks${manual?" \xb7 "+manual+" manual":""}`;
+}
+async function buildShoppingList(){
+  if(!apiKey){showToast("Add API key in Settings first");return;}
+  const days=[...shopIncludedDays];if(!days.length){showToast("Select at least one day");return;}
+  if(!weekMeals){showToast("Generate a meal plan first");return;}
+  const selectedMeals=[];
+  days.forEach(day=>{
+    const ds=getDaySel(day);
+    if(ds.meal1)selectedMeals.push({day,slot:"meal1",meal:ds.meal1});
+    if(ds.meal2)selectedMeals.push({day,slot:"meal2",meal:ds.meal2});
+    ds.snacks.forEach(s=>selectedMeals.push({day,slot:"snack",meal:s}));
+  });
+  const manual=(document.getElementById("manual-additions")?.value||"").trim().split("\n").filter(l=>l.trim());
+  const mealList=selectedMeals.map(m=>{
+    const recipe=recipeCache[m.meal.name];
+    if(recipe&&recipe.ingredients)return`- ${m.day} ${m.slot}: ${m.meal.name} (ingredients: ${recipe.ingredients.map(i=>i.qty+" "+i.item).join(", ")})`;
+    return`- ${m.day} ${m.slot}: ${m.meal.name} (${m.meal.desc||""})`;
+  }).join("\n");
+  const up=`Extract all ingredients from these meals. Consolidate duplicates, estimate total quantities for ${days.length} days.
+${mealList||"No meals selected."}
+${manual.length?"\nManual additions:\n"+manual.map(m=>"- "+m).join("\n"):""}
+Group by: Meat & proteins, Dairy & refrigerated, Produce, Pantry & dry goods, Packaged snacks, Sauces & seasonings, Other.
+Return ONLY: {"sections":[{"name":"string","items":[{"name":"string","qty":"string"}]}]}`;
+  document.getElementById("shop-loading").style.display="flex";document.getElementById("shop-error").style.display="none";document.getElementById("shop-list-output").innerHTML="";document.getElementById("build-list-btn").disabled=true;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:2000,system:buildSystemPrompt(),messages:[{role:"user",content:up}]})});
+    const data=await resp.json();if(!resp.ok)throw new Error(data.error?.message||"API error");
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Shopping list");
+    shoppingListData=JSON.parse((data.content?.[0]?.text||"{}").replace(/```json|```/g,"").trim());
+    checkedShopItems=new Set();renderShoppingList();
+    const allItems=[];shoppingListData.sections?.forEach(sec=>sec.items?.forEach(item=>allItems.push({name:item.name,qty:item.qty,section:sec.name})));
+    await syncToSheets({type:"shopping",date:todayKey(),days:days.join(", "),items:allItems});
+  }catch(err){const el=document.getElementById("shop-error");el.style.display="block";el.textContent="Error: "+err.message;}
+  finally{document.getElementById("shop-loading").style.display="none";document.getElementById("build-list-btn").disabled=false;}
+}
+function renderShoppingList(){
+  if(!shoppingListData){document.getElementById("shop-list-output").innerHTML="";return;}
+  let total=0,checked=0;shoppingListData.sections?.forEach(sec=>sec.items?.forEach(item=>{total++;if(checkedShopItems.has(item.name))checked++;}));
+  let html=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem"><span style="font-size:14px;font-weight:500">Shopping list</span><div style="display:flex;gap:8px;align-items:center"><span style="font-size:13px;color:#666">${checked} of ${total} checked</span><button class="btn btn-sm" onclick="clearChecked()">Clear checked</button></div></div>`;
+  shoppingListData.sections?.forEach(sec=>{
+    const items=sec.items?.filter(i=>i.name.trim())||[];if(!items.length)return;
+    html+=`<div class="shop-section"><div class="shop-section-title">${escH(sec.name)}</div>`;
+    items.forEach(item=>{
+      const isChecked=checkedShopItems.has(item.name);
+      html+=`<div class="shop-item${isChecked?" done-item":""}"><div class="shop-check${isChecked?" ticked":""}" onclick="toggleShopCheck('${escQ(item.name)}',this)">${isChecked?'<svg width="10" height="8" viewBox="0 0 10 8" fill="none"><polyline points="1,4 3.5,6.5 9,1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':""}</div><span class="item-name">${escH(item.name)}</span><span class="shop-qty">${escH(item.qty||"")}</span></div>`;
+    });
+    html+="</div>";
+  });
+  html+="</div>";document.getElementById("shop-list-output").innerHTML=html;
+}
+function toggleShopCheck(name,el){if(checkedShopItems.has(name))checkedShopItems.delete(name);else checkedShopItems.add(name);renderShoppingList();}
+function clearChecked(){checkedShopItems=new Set();renderShoppingList();}
+function copyShoppingList(){
+  if(!shoppingListData){showToast("Build a list first");return;}
+  let text="Shopping List \u2014 "+new Date().toLocaleDateString()+"\n\n";
+  shoppingListData.sections?.forEach(sec=>{if(!sec.items?.length)return;text+=sec.name.toUpperCase()+"\n";sec.items.forEach(i=>text+=(checkedShopItems.has(i.name)?"[x] ":"[ ] ")+i.name+(i.qty?" \u2014 "+i.qty:"")+"\n");text+="\n";});
+  navigator.clipboard.writeText(text).then(()=>{const n=document.getElementById("copy-notice");n.style.display="block";setTimeout(()=>n.style.display="none",2500);}).catch(()=>showToast("Copy failed"));
+}
+function openGoogleShopping(){
+  if(!shoppingListData){showToast("Build a list first");return;}
+  const terms=[];shoppingListData.sections?.forEach(sec=>sec.items?.forEach(item=>{if(item.name&&!checkedShopItems.has(item.name))terms.push(item.name.trim());}));
+  if(!terms.length){showToast("No unchecked items");return;}
+  window.open("https://www.google.com/search?tbm=shop&q="+encodeURIComponent(terms.slice(0,8).join(" ")),"_blank");
+  const n=document.getElementById("instacart-notice");n.style.display="block";
+  n.innerHTML=`<strong>Google Shopping opened.</strong> Search individually: ${terms.slice(0,15).map(t=>`<a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(t)}" target="_blank" style="color:#633806;margin-right:8px">${escH(t)}</a>`).join("")}`;
+  setTimeout(()=>n.style.display="none",30000);
+}
+
+// ── WORKOUT LOG ──────────────────────────────────────────────────
+function renderLogTab(){
+  const sel=document.getElementById("log-day-select");sel.innerHTML="";
+  getWorkoutsForPhase().filter(w=>w.badge!=="rest").forEach(w=>{const o=document.createElement("option");o.value=w.day;o.textContent=w.day+" \u2014 "+w.label;sel.appendChild(o);});
+  const todayName=todayDayName();const todayOpt=Array.from(sel.options).find(o=>o.value===todayName);
+  if(todayOpt)sel.value=todayName;
+  document.getElementById("log-date-display").textContent=new Date().toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  renderLogRows();sel.onchange=renderLogRows;
+}
+function renderLogRows(){
+  const day=document.getElementById("log-day-select").value;
+  const workout=getWorkoutsForPhase().find(w=>w.day===day);if(!workout)return;
+  const maxSets=Math.max(...workout.exercises.map(e=>e.sets));
+  let thHTML=`<tr><th style="min-width:140px">Exercise</th><th>Prescribed</th><th>Previous best</th>`;
+  for(let s=1;s<=maxSets;s++)thHTML+=`<th>Set ${s}</th>`;
+  thHTML+="<th>Done</th></tr>";
+  document.getElementById("log-thead").innerHTML=thHTML;
+  const tbody=document.getElementById("log-rows");tbody.innerHTML="";
+  workout.exercises.forEach((e,i)=>{
+    const displayEx=e.swappedWith||e;
+    const prev=getLastPerf(displayEx.name);
+    const prevHTML=prev?`<span style="font-size:11px;color:#888">${prev}</span>`:'<span style="font-size:11px;color:#ccc">No history</span>';
+    const tr=document.createElement("tr");let cells="";
+    for(let s=0;s<maxSets;s++)cells+=s<e.sets?`<td><input type="text" id="ls${s}-${i}" placeholder="${e.reps||""}"></td>`:`<td style="color:#ddd;text-align:center">\u2014</td>`;
+    const nameLabel=e.swappedWith?`${escH(e.swappedWith.name)} <span style="font-size:10px;color:#888">(swapped)</span>`:escH(e.name);
+    const ytFallback2=(name)=>`https://www.youtube.com/results?search_query=${encodeURIComponent(name+' exercise form tutorial')}`;
+    const ytLink=` <a href="${displayEx.yt||ytFallback2(displayEx.name)}" target="_blank" style="font-size:11px;color:#185FA5;margin-left:4px">watch</a> <a href="${ytFallback2(displayEx.name)}" target="_blank" style="font-size:11px;color:#aaa;margin-left:2px" title="Search YouTube">alt</a>`;
+    tr.innerHTML=`<td style="font-weight:500">${nameLabel}${ytLink}<div style="font-size:11px;color:#888;margin-top:1px">${e.sets} sets \xb7 ${e.reps}</div></td><td><span class="set-badge">${e.sets}\xd7${e.reps}</span></td><td>${prevHTML}</td>${cells}<td><input type="checkbox" id="ld${i}"></td>`;
+    tbody.appendChild(tr);
+  });
+}
+async function saveLog(){
+  const day=document.getElementById("log-day-select").value;
+  const workout=getWorkoutsForPhase().find(w=>w.day===day);if(!workout)return;
+  const phase=getCurrentPhase();const date=todayKey();
+  const entry={date,day,phase:"W"+phase.weekNum+" "+phase.label,exercises:[]};
+  let doneCount=0,totalCount=0;
+  workout.exercises.forEach((e,i)=>{
+    const displayEx=e.swappedWith||e;const sets=[];
+    for(let s=0;s<e.sets;s++){const v=document.getElementById(`ls${s}-${i}`)?.value||"";sets.push(v);}
+    const done=document.getElementById(`ld${i}`)?.checked||false;
+    if(done)doneCount++;totalCount++;
+    entry.exercises.push({name:displayEx.name,s0:sets[0]||"",s1:sets[1]||"",s2:sets[2]||"",s3:sets[3]||"",done});
+    if(!exHistory[displayEx.name])exHistory[displayEx.name]=[];
+    exHistory[displayEx.name].unshift({date,sets:sets.filter(Boolean)});
+    if(exHistory[displayEx.name].length>20)exHistory[displayEx.name]=exHistory[displayEx.name].slice(0,20);
+  });
+  workoutLogs.unshift(entry);
+  const workoutPct=totalCount>0?Math.round(doneCount/totalCount*100):0;
+  const ex=dailyHistory.findIndex(h=>h.date===date);
+  const pl="W"+phase.weekNum+" "+phase.label;
+  if(ex>=0)dailyHistory[ex].workoutPct=workoutPct;else dailyHistory.unshift({date,phase:pl,goal:phase.goal,workoutPct,calPct:0,proPct:0,carbPct:0,fatPct:0,notes:day});
+  saveLocal();renderPastLogs();renderWeeklySummary();renderHistory();renderWorkouts();showToast("Workout saved");
+  await syncToSheets({type:"workout",...entry});
+  await syncToSheets({type:"history",...(dailyHistory.find(h=>h.date===date)||{})});
+}
+function renderPastLogs(){
+  const c=document.getElementById("past-logs");if(!workoutLogs.length){c.textContent="No workouts logged yet.";return;}
+  c.innerHTML=workoutLogs.slice(0,8).map(l=>`<div class="card" style="margin-bottom:.75rem"><div style="font-weight:500;margin-bottom:4px">${l.date} \u2014 ${l.day}<span style="font-size:11px;color:#888;margin-left:8px">${l.phase||""}</span></div>${l.exercises.filter(e=>e.s0||e.s1||e.s2||e.s3).map(e=>`<div style="padding:2px 0;color:#555;font-size:13px">${e.done?"\u2713 ":""}${escH(e.name)}: ${[e.s0,e.s1,e.s2,e.s3].filter(Boolean).join(" | ")}</div>`).join("")}</div>`).join("");
+}
+
+// ── AI WORKOUT REVIEW ────────────────────────────────────────────
+async function getWorkoutAdjustment(){
+  if(!apiKey){showToast("Add API key in Settings first");return;}
+  const btn=document.getElementById("adjust-btn");btn.disabled=true;btn.textContent="Analyzing...";
+  const phase=getCurrentPhase();
+  const exSummary=Object.entries(exHistory).slice(0,12).map(([name,hist])=>`${name}: last "${hist[0]?.sets?.join(", ")||"no data"}" on ${hist[0]?.date||"?"}`).join("\n");
+  const logSummary=workoutLogs.slice(0,12).map(l=>`${l.date} ${l.day}: ${l.exercises.filter(e=>e.done).length}/${l.exercises.length} done`).join("\n");
+  const up=`Review this client's workout logs and give a specific, practical assessment.
+Goal: ${phase.goal} (${phase.label}, Week ${phase.weekNum}/4), Day ${phase.totalDays} of program
+Equipment: ${getEquipmentString()}
+Recent workouts:\n${logSummary||"No recent logs."}
+Exercise performance:\n${exSummary||"No exercise history yet."}
+Provide: 1) Overall assessment 2-3 sentences 2) 2-3 specific recommendations for next cycle with weight/rep suggestions based on equipment 3) Whether to increase/maintain/reduce on key exercises 4) One thing they're doing well. Under 200 words. Plain text, no markdown headers.`;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:400,system:buildSystemPrompt(),messages:[{role:"user",content:up}]})});
+    const data=await resp.json();if(!resp.ok)throw new Error(data.error?.message||"API error");
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Program review");
+    const text=data.content?.[0]?.text||"";
+    const box=document.getElementById("ai-adjustment-box");box.style.display="block";
+    box.innerHTML=`<div class="card" style="margin-top:1rem;border-left:3px solid #534AB7;border-radius:0 12px 12px 0"><div class="card-title" style="color:#3C3489">AI program review</div><div style="font-size:14px;color:#444;line-height:1.7;white-space:pre-line">${escH(text)}</div></div>`;
+  }catch(err){showToast("Error: "+err.message);}
+  finally{btn.disabled=false;btn.textContent="Get AI program review";}
+}
+
+// ── WEEKLY SUMMARY ───────────────────────────────────────────────
+function getWeekBounds(offset){
+  const now=new Date(),day=now.getDay();const monday=new Date(now);
+  monday.setDate(now.getDate()-((day===0?7:day)-1)+(offset*7));monday.setHours(0,0,0,0);
+  const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);sunday.setHours(23,59,59,999);
+  return{monday,sunday};
+}
+function changeWeek(dir){currentWeekOffset+=dir;renderWeeklySummary();}
+function renderWeeklySummary(){
+  const{monday,sunday}=getWeekBounds(currentWeekOffset);
+  document.getElementById("week-label").textContent=monday.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" \u2013 "+sunday.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+  const weekLogs=workoutLogs.filter(l=>{const d=new Date(l.date);return d>=monday&&d<=sunday;});
+  const daysWorked=new Set(weekLogs.map(l=>l.day)).size;
+  const totalSets=weekLogs.reduce((a,l)=>a+l.exercises.reduce((b,e)=>b+[e.s0,e.s1,e.s2,e.s3].filter(Boolean).length,0),0);
+  const exDone=weekLogs.reduce((a,l)=>a+l.exercises.filter(e=>e.done).length,0);
+  document.getElementById("week-metrics").innerHTML=`<div class="metric"><div class="lbl">Days trained</div><div class="val">${daysWorked}</div><span class="unit">/ 5</span></div><div class="metric"><div class="lbl">Total sets</div><div class="val">${totalSets}</div></div><div class="metric"><div class="lbl">Exercises done</div><div class="val">${exDone}</div></div>`;
+  const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const logsByDay={};weekLogs.forEach(l=>{logsByDay[l.day]=(logsByDay[l.day]||[]).concat(l);});
+  document.getElementById("week-grid").innerHTML=dayNames.map(dn=>{
+    const logged=logsByDay[dn];const isRest=["Saturday","Sunday"].includes(dn);
+    const sets=logged?logged.reduce((a,l)=>a+l.exercises.reduce((b,e)=>b+[e.s0,e.s1,e.s2,e.s3].filter(Boolean).length,0),0):0;
+    return`<div class="week-day${logged?" trained":""}"><div class="wd-name">${dn.slice(0,3).toUpperCase()}</div><div class="wd-val">${logged?sets:isRest?"\u2014":"0"}</div><div class="wd-lbl">${logged?"sets":isRest?"rest":"\u2014"}</div></div>`;
+  }).join("");
+  const detail=document.getElementById("week-detail");
+  if(!weekLogs.length){detail.textContent="No workouts logged this week.";return;}
+  detail.innerHTML=weekLogs.map(l=>`<strong>${l.date} ${l.day}${l.phase?" ("+l.phase+")":""}:</strong> `+l.exercises.filter(e=>e.s0||e.s1).map(e=>escH(e.name)+(e.done?" \u2713":"")).join(", ")+"<br>").join("");
+}
+
+// ── PROGRESS ─────────────────────────────────────────────────────
+async function saveProgress(){
+  document.getElementById("p-date").value=document.getElementById("p-date").value||todayKey();
+  const entry={date:document.getElementById("p-date").value,weight:document.getElementById("p-weight").value,chest:document.getElementById("p-chest").value,waist:document.getElementById("p-waist").value,arms:document.getElementById("p-arms").value,shoulders:document.getElementById("p-shoulders").value,notes:document.getElementById("p-notes").value};
+  progressLog.unshift(entry);saveLocal();renderProgressHistory();renderCharts();showToast("Progress saved");
+  await syncToSheets({type:"progress",...entry});
+  ["p-chest","p-waist","p-arms","p-shoulders","p-notes"].forEach(id=>{document.getElementById(id).value="";});
+}
+function renderProgressHistory(){document.getElementById("progress-history").innerHTML=progressLog.slice(0,20).map(e=>`<div class="prog-row"><span>${e.date}</span><span>${e.weight||"\u2014"}</span><span>${e.chest||"\u2014"}</span><span>${e.waist||"\u2014"}</span><span>${e.arms||"\u2014"}</span><span>${e.shoulders||"\u2014"}</span><span style="color:#888;font-size:12px">${escH(e.notes||"")}</span></div>`).join("");}
+function renderCharts(){
+  const sorted=[...progressLog].reverse();const labels=sorted.map(e=>e.date);
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:12},boxWidth:12}}},scales:{y:{ticks:{font:{size:12}}},x:{ticks:{font:{size:11},maxRotation:45}}}};
+  if(weightChartInst)weightChartInst.destroy();
+  const wc=document.getElementById("weight-chart");
+  if(wc)weightChartInst=new Chart(wc.getContext("2d"),{type:"line",data:{labels,datasets:[{label:"Weight (lbs)",data:sorted.map(e=>parseFloat(e.weight)||null),borderColor:"#185FA5",backgroundColor:"rgba(24,95,165,.08)",tension:.3,pointRadius:4,fill:true}]},options:{...opts}});
+  if(measureChartInst)measureChartInst.destroy();
+  const mc=document.getElementById("measure-chart");
+  if(mc)measureChartInst=new Chart(mc.getContext("2d"),{type:"line",data:{labels,datasets:[
+    {label:"Chest",data:sorted.map(e=>parseFloat(e.chest)||null),borderColor:"#639922",tension:.3,pointRadius:3},
+    {label:"Waist",data:sorted.map(e=>parseFloat(e.waist)||null),borderColor:"#E24B4A",tension:.3,pointRadius:3},
+    {label:"Arms",data:sorted.map(e=>parseFloat(e.arms)||null),borderColor:"#854F0B",tension:.3,pointRadius:3},
+    {label:"Shoulders",data:sorted.map(e=>parseFloat(e.shoulders)||null),borderColor:"#534AB7",tension:.3,pointRadius:3}
+  ]},options:{...opts}});
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────
+function pctPill(v){if(!v&&v!==0)return'<span style="color:#ccc">\u2014</span>';const cls=v>=90?"pct-green":v>=70?"pct-amber":"pct-red";return`<span class="pct-pill ${cls}">${v}%</span>`;}
+function renderHistory(){
+  const tbody=document.getElementById("hist-body");const empty=document.getElementById("hist-empty");
+  if(!dailyHistory.length){tbody.innerHTML="";empty.style.display="block";renderMonthlyCards();return;}
+  empty.style.display="none";
+  tbody.innerHTML=dailyHistory.slice(0,60).map(h=>`<tr><td>${h.date}</td><td style="font-size:12px;color:#888">${h.phase||"\u2014"}</td><td>${pctPill(h.calPct)}</td><td>${pctPill(h.proPct)}</td><td>${pctPill(h.carbPct)}</td><td>${pctPill(h.fatPct)}</td><td>${pctPill(h.workoutPct)}</td><td style="font-size:12px;color:#888;max-width:180px">${escH(h.notes||"")}</td></tr>`).join("");
+  renderMonthlyCards();
+}
+function renderMonthlyCards(){
+  const c=document.getElementById("hist-monthly");if(!dailyHistory.length){c.innerHTML="";return;}
+  const byMonth={};
+  dailyHistory.forEach(h=>{const pts=h.date.split("/");if(pts.length<3)return;const key=pts[2]+"-"+pts[0];if(!byMonth[key])byMonth[key]={entries:[],label:new Date(2000+parseInt(pts[2]),parseInt(pts[0])-1,1).toLocaleDateString("en-US",{month:"long",year:"numeric"})};byMonth[key].entries.push(h);});
+  c.innerHTML=Object.values(byMonth).slice(0,4).map(m=>{
+    const n=m.entries.length;
+    const avgCal=Math.round(m.entries.reduce((a,e)=>a+(e.calPct||0),0)/n);
+    const avgPro=Math.round(m.entries.reduce((a,e)=>a+(e.proPct||0),0)/n);
+    const wDays=m.entries.filter(e=>e.workoutPct>0).length;
+    return`<div class="card"><div style="font-size:12px;color:#666;margin-bottom:4px">${m.label}</div><div style="font-size:13px;line-height:1.8">Calories: avg ${avgCal}% of goal<br>Protein: avg ${avgPro}% of goal<br>Workouts: ${wDays} days</div></div>`;
+  }).join("");
+}
+async function runWeeklySummary(){
+  if(!apiKey)return;
+  const{monday,sunday}=getWeekBounds(0);
+  const we=dailyHistory.filter(h=>{try{const d=new Date(h.date);return d>=monday&&d<=sunday;}catch(e){return false;}});
+  if(we.length<3)return;
+  const avgCal=Math.round(we.reduce((a,e)=>a+(e.calPct||0),0)/we.length);
+  const avgPro=Math.round(we.reduce((a,e)=>a+(e.proPct||0),0)/we.length);
+  const wDays=we.filter(e=>e.workoutPct>0).length;
+  const up=`Weekly fitness summary, 2-3 sentences, direct and specific. No fluff.
+Week: ${we.length} days logged, avg calories ${avgCal}% of target, avg protein ${avgPro}% of target, ${wDays} workout days.
+Goal: ${profile.goal}, Phase: ${we[0]?.phase||"unknown"}. Return plain text only.`;
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:150,system:buildSystemPrompt(),messages:[{role:"user",content:up}]})});
+    const data=await resp.json();if(!resp.ok)return;
+    trackTokens(data.usage?.input_tokens||0,data.usage?.output_tokens||0,"Weekly summary");
+    const summary=data.content?.[0]?.text||"";
+    if(summary){dailyHistory.unshift({date:todayKey()+" (summary)",phase:"Summary",goal:profile.goal,calPct:avgCal,proPct:avgPro,carbPct:0,fatPct:0,workoutPct:Math.round(wDays/5*100),notes:summary});saveLocal();renderHistory();showToast("Weekly summary added to History");}
+  }catch(e){}
+}
+
+// ── TOKENS ───────────────────────────────────────────────────────
+function trackTokens(inTok,outTok,callName){
+  tokenUsage.sessionIn+=inTok;tokenUsage.sessionOut+=outTok;tokenUsage.allTimeIn+=inTok;tokenUsage.allTimeOut+=outTok;
+  tokenUsage.calls.unshift({name:callName,inTok,outTok,time:new Date().toLocaleTimeString()});
+  if(tokenUsage.calls.length>20)tokenUsage.calls=tokenUsage.calls.slice(0,20);
+  saveLocal();renderTokenDisplay();
+}
+function renderTokenDisplay(){
+  const el=document.getElementById("token-display");if(!el)return;
+  const ci=0.25/1000000,co=1.25/1000000;
+  const sc=tokenUsage.sessionIn*ci+tokenUsage.sessionOut*co;
+  const ac=tokenUsage.allTimeIn*ci+tokenUsage.allTimeOut*co;
+  el.innerHTML=`<div class="token-row"><span class="tk-label">This session in/out</span><span class="tk-val">${tokenUsage.sessionIn.toLocaleString()} / ${tokenUsage.sessionOut.toLocaleString()}<span class="tk-cost">~$${sc.toFixed(4)}</span></span></div>`+
+    `<div class="token-row"><span class="tk-label">All-time tokens</span><span class="tk-val">${(tokenUsage.allTimeIn+tokenUsage.allTimeOut).toLocaleString()}</span></div>`+
+    `<div class="token-row"><span class="tk-label">Estimated all-time cost</span><span class="tk-val" style="color:#3B6D11">~$${ac.toFixed(4)}</span></div>`+
+    `<div class="token-row" style="border:none"><span class="tk-label" style="color:#888;font-size:12px">Meal generation uses Sonnet \xb7 All other calls use Haiku</span></div>`+
+    (tokenUsage.calls.length?`<div style="margin-top:.75rem;font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">Recent calls</div>`+tokenUsage.calls.slice(0,5).map(c=>`<div class="token-row"><span class="tk-label">${escH(c.name)}<span style="color:#ccc;margin-left:6px">${c.time}</span></span><span class="tk-val" style="font-size:12px">${c.inTok.toLocaleString()} in \xb7 ${c.outTok.toLocaleString()} out</span></div>`).join(""):"");
+}
+
+// ── SETTINGS ─────────────────────────────────────────────────────
+function saveSettings(){
+  profile.weight=parseFloat(document.getElementById("s-weight").value)||170;
+  profile.age=parseFloat(document.getElementById("s-age").value)||28;
+  profile.activityFactor=parseFloat(document.getElementById("s-activity").value)||1.55;
+  profile.goal=document.getElementById("s-goal").value;
+  profile.height=document.getElementById("s-height").value;
+  profile.dislikes=document.getElementById("s-dislikes").value;
+  profile.brands=document.getElementById("s-brands").value;
+  profile.startDate=document.getElementById("s-startdate").value;
+  profile.cycleWeek=parseInt(document.getElementById("s-cycleweek").value)||1;
+  const nk=document.getElementById("s-apikey").value.trim();if(nk)apiKey=nk;
+  const nu=document.getElementById("s-sheeturl").value.trim();if(nu){sheetUrl=nu;updateSetupStatus();}
+  saveLocal();renderMacros();renderPhaseBanner();renderCycleWeeks();renderWorkouts();
+  renderEquipmentChips();renderProteinChips();renderSnackCatChips();renderCuisineChips();
+  const n=document.getElementById("settings-saved");n.style.display="block";setTimeout(()=>n.style.display="none",2500);
+}
+function populateSettingsFields(){
+  document.getElementById("s-weight").value=profile.weight;document.getElementById("s-age").value=profile.age;
+  document.getElementById("s-activity").value=profile.activityFactor;document.getElementById("s-goal").value=profile.goal;
+  document.getElementById("s-height").value=profile.height;document.getElementById("s-dislikes").value=profile.dislikes||"";
+  document.getElementById("s-brands").value=profile.brands||"";document.getElementById("s-startdate").value=profile.startDate||"";
+  document.getElementById("s-cycleweek").value=profile.cycleWeek||1;
+  if(apiKey)document.getElementById("s-apikey").value=apiKey;if(sheetUrl)document.getElementById("s-sheeturl").value=sheetUrl;
+  renderEquipmentChips();renderProteinChips();renderSnackCatChips();renderCuisineChips();
+}
+function updateSetupStatus(){
+  const dot=document.getElementById("setup-dot");const msg=document.getElementById("setup-status-msg");
+  if(sheetUrl){dot.className="sync-dot ok";msg.textContent="Connected \u2014 URL saved";setSyncStatus("ok","Google Sheets connected");}
+  else{dot.className="sync-dot";msg.textContent="Not connected";}
+}
+async function testConnection(){
+  const res=document.getElementById("test-result");if(!sheetUrl){res.textContent="No URL saved.";return;}
+  res.textContent="Testing...";
+  try{const r=await fetch(sheetUrl);const d=await r.json();if(d.status==="ok"){res.style.color="#3B6D11";res.textContent="Connected successfully.";}else{res.style.color="#791F1F";res.textContent="Unexpected response.";}}
+  catch(e){res.style.color="#791F1F";res.textContent="Connection failed.";}
+}
+function copyScript(){
+  navigator.clipboard.writeText(APPS_SCRIPT).then(()=>showToast("Script copied")).catch(()=>{const el=document.getElementById("apps-script-code");const r=document.createRange();r.selectNode(el);window.getSelection().removeAllRanges();window.getSelection().addRange(r);document.execCommand("copy");showToast("Script copied");});
+}
+
+// ── TABS ─────────────────────────────────────────────────────────
+function showTab(name,el){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("active");el.classList.add("active");
+  if(name==="summary")renderWeeklySummary();
+  if(name==="progress"){renderProgressHistory();renderCharts();}
+  if(name==="history")renderHistory();
+  if(name==="meals"){renderMealDayView();generateWeekMeals(false);}
+  if(name==="shopping"){renderShopDayBtns();renderShoppingList();}
+  if(name==="recipes")renderRecipesTab();
+  if(name==="setup")renderTokenDisplay();
+  if(name==="settings")populateSettingsFields();
+  if(name==="log")renderLogTab();
+}
+
+// ── INIT ─────────────────────────────────────────────────────────
+document.getElementById("apps-script-code").textContent=APPS_SCRIPT;
+loadLocal();
+activeMealDay=todayDayName();
+initShopDays();
+renderMacros();renderPhaseBanner();renderCycleWeeks();renderWorkouts();
+renderLogTab();renderPastLogs();renderWeeklySummary();
+renderProgressHistory();renderHistory();renderRecipesTab();
+updateSetupStatus();renderTokenDisplay();
+document.getElementById("p-date").value=todayKey();
+if(!sheetUrl)setSyncStatus("","Google Sheets not connected \u2014 go to Setup tab.");
+setTimeout(()=>refreshSwapLibraryIfNeeded(),3000);
+</script>
+</body>
+</html>
